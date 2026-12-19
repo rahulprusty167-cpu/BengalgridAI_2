@@ -1,6 +1,10 @@
 # BengalGrid AI: Smart Grid Digital Twin
 > **AI-Driven 4-Hour Predictive Thermal Overload Forecasting & 3D SCADA Twin for West Bengal**  
 > *Targeted for Khardaha (700117), Barrackpore, Salt Lake & the Greater Kolkata Metropolitan Area.*
+# ⚡ BengalGrid AI — Smart Grid Digital Twin (West Bengal)
+
+[![Live App (Vercel)](https://bengalgridai.vercel.app/)
+
 
 [![React 18](https://img.shields.io/badge/Frontend-React_18_%2B_Vite-61dafb?logo=react)](https://reactjs.org/)
 [![Three.js](https://img.shields.io/badge/3D-Three.js_WebGL-black?logo=three.js)](https://threejs.org/)
