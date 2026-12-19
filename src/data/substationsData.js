@@ -87,6 +87,6 @@ export const DEFAULT_ENV_DATA = {
   aqi_us: 174,
   aqi_category: "Unhealthy",
   ac_load_stress_factor: 1.35,
-  is_live: true,
+  is_live: false,
   timestamp: new Date().toLocaleTimeString()
 };

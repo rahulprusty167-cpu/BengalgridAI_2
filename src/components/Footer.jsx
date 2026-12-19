@@ -1,4 +1,3 @@
-import React from 'react';
 import { Mail, Shield, FileText, Zap } from 'lucide-react';
 
 export default function Footer({ onNavigate }) {

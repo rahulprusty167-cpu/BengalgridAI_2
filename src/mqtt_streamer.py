@@ -4,6 +4,7 @@ Simulates a live smart meter / SCADA stream for 50 West Bengal substations,
 publishing load, voltage, power factor, and transformer oil temperature JSON payloads every 5 seconds.
 """
 
+import os
 import json
 import time
 import math
@@ -26,9 +27,11 @@ from abc import ABC, abstractmethod
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-DEFAULT_BROKER = "broker.hivemq.com"
-DEFAULT_PORT = 1883
+DEFAULT_BROKER = os.environ.get("BENGALGRID_MQTT_BROKER", "broker.hivemq.com")
+DEFAULT_PORT = int(os.environ.get("BENGALGRID_MQTT_PORT", "8883"))
 BASE_TOPIC = "wbsedcl/smartgrid/telemetry"
+MAX_PAYLOAD_BYTES = 8192
+VALID_SUBSTATION_IDS = {s["id"] for s in CURATED_SUBSTATIONS}
 
 
 class TelemetryProvider(ABC):
@@ -156,10 +159,23 @@ class SmartGridTelemetryStreamer:
     Maintains a thread-safe cache of latest readings for the Streamlit Digital Twin.
     """
 
-    def __init__(self, broker: str = DEFAULT_BROKER, port: int = DEFAULT_PORT, provider: TelemetryProvider = None):
+    def __init__(
+        self,
+        broker: str = DEFAULT_BROKER,
+        port: int = DEFAULT_PORT,
+        provider: TelemetryProvider = None,
+        enable_mqtt: bool = False,
+        use_tls: bool = True,
+        username: str = None,
+        password: str = None,
+    ):
         self.broker = broker
         self.port = port
         self.provider = provider or SimulatedTelemetryProvider()
+        self.enable_mqtt = enable_mqtt
+        self.use_tls = use_tls
+        self.username = username or os.environ.get("BENGALGRID_MQTT_USER")
+        self.password = password or os.environ.get("BENGALGRID_MQTT_PASS")
         self.substations = CURATED_SUBSTATIONS
         self.latest_telemetry: Dict[str, Dict[str, Any]] = {}
         self.history: Dict[str, List[Dict[str, Any]]] = {}
@@ -217,18 +233,33 @@ class SmartGridTelemetryStreamer:
 
         def on_message(c, userdata, msg):
             try:
+                if msg.payload is None or len(msg.payload) > MAX_PAYLOAD_BYTES:
+                    logger.warning("Rejected oversized or empty MQTT payload (%s bytes).", len(msg.payload or b""))
+                    return
                 payload = json.loads(msg.payload.decode("utf-8"))
+                if not isinstance(payload, dict):
+                    return
                 ss_id = payload.get("substation_id")
-                if ss_id:
-                    with self._lock:
-                        self.latest_telemetry[ss_id] = payload
-                        if ss_id not in self.history:
-                            self.history[ss_id] = []
-                        self.history[ss_id].append(payload)
-                        if len(self.history[ss_id]) > 60:
-                            self.history[ss_id].pop(0)
+                if not isinstance(ss_id, str) or ss_id not in VALID_SUBSTATION_IDS:
+                    return
+                load_pct = float(payload.get("load_percentage", -1))
+                oil_temp = float(payload.get("transformer_oil_temp_c", -1))
+                if not (0.0 <= load_pct <= 150.0 and -10.0 <= oil_temp <= 150.0):
+                    return
+                with self._lock:
+                    self.latest_telemetry[ss_id] = payload
+                    if ss_id not in self.history:
+                        self.history[ss_id] = []
+                    self.history[ss_id].append(payload)
+                    if len(self.history[ss_id]) > 60:
+                        self.history[ss_id].pop(0)
             except Exception as e:
                 logger.debug("Failed to parse incoming MQTT message: %s", e)
+
+        if self.use_tls:
+            client.tls_set()
+        if self.username and self.password:
+            client.username_pw_set(self.username, self.password)
 
         client.on_connect = on_connect
         client.on_message = on_message
@@ -269,13 +300,16 @@ class SmartGridTelemetryStreamer:
             return
 
         self.is_running = True
-        self.client = self._create_mqtt_client()
-        if self.client:
-            try:
-                self.client.connect_async(self.broker, self.port, keepalive=60)
-                self.client.loop_start()
-            except Exception as e:
-                logger.warning("Could not connect to external MQTT broker (%s). Running local simulation.", e)
+        if self.enable_mqtt:
+            self.client = self._create_mqtt_client()
+            if self.client:
+                try:
+                    self.client.connect_async(self.broker, self.port, keepalive=60)
+                    self.client.loop_start()
+                except Exception as e:
+                    logger.warning("Could not connect to external MQTT broker (%s). Running local simulation.", e)
+        else:
+            logger.info("MQTT network transport disabled by default; running local telemetry simulation.")
 
         self._thread = threading.Thread(target=self._stream_loop, daemon=True)
         self._thread.start()
@@ -288,8 +322,8 @@ class SmartGridTelemetryStreamer:
             try:
                 self.client.loop_stop()
                 self.client.disconnect()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Error stopping MQTT client: %s", exc)
 
     def get_latest_telemetry(self) -> Dict[str, Dict[str, Any]]:
         """Return snapshot of latest telemetry for all 50 substations."""

@@ -38,10 +38,10 @@ class LegacyRenegotiationAdapter(requests.adapters.HTTPAdapter):
         try:
             # 0x4 is OP_LEGACY_SERVER_CONNECT in OpenSSL 3.0+
             ctx.options |= 0x4
-        except Exception:
-            pass
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        except Exception as exc:
+            logger.debug("Legacy TLS option unavailable: %s", exc)
+        ctx.check_hostname = True
+        ctx.verify_mode = ssl.CERT_REQUIRED
         kwargs['ssl_context'] = ctx
         return super().init_poolmanager(*args, **kwargs)
 
@@ -87,7 +87,7 @@ def fetch_real_wb_demand_data(cache_file: str = CACHE_FILE) -> pd.DataFrame:
     # Endpoint A: ERLDC State-by-State Map API
     try:
         logger.info("Attempting real-time state demand query to ERLDC: %s", ERLDC_API_URL)
-        resp = session.post(ERLDC_API_URL, json={}, timeout=8, verify=False)
+        resp = session.post(ERLDC_API_URL, json={}, timeout=8)
         if resp.status_code == 200:
             payload = resp.json()
             data_list = payload.get("data", [])
@@ -105,7 +105,7 @@ def fetch_real_wb_demand_data(cache_file: str = CACHE_FILE) -> pd.DataFrame:
     if not wb_demand_met:
         try:
             logger.info("Attempting query to Grid-India Regional CDN: %s", GRID_INDIA_MAP_URL)
-            resp = session.get(GRID_INDIA_MAP_URL, timeout=8, verify=False)
+            resp = session.get(GRID_INDIA_MAP_URL, timeout=8)
             if resp.status_code == 200:
                 cdn_data = resp.json()
                 erldc_info = cdn_data.get("erldc", {})
@@ -341,7 +341,24 @@ def load_posoco_wb_dataset(filepath: str = "data/posoco_west_bengal_load.csv", p
     if not os.path.exists(filepath):
         logger.info("POSOCO dataset not found at %s. Generating calibrated dataset...", filepath)
         return generate_posoco_wb_dataset(output_csv=filepath)
-    df = pd.read_csv(filepath)
+    try:
+        df = pd.read_csv(filepath)
+    except Exception as exc:
+        logger.warning("Failed to parse POSOCO CSV at %s (%s). Regenerating...", filepath, exc)
+        return generate_posoco_wb_dataset(output_csv=filepath)
+
+    required_cols = {"timestamp", "wb_total_demand_mw", "cesc_demand_mw", "wbsedcl_demand_mw", "grid_frequency_hz"}
+    if df.empty or not required_cols.issubset(df.columns):
+        logger.warning("POSOCO CSV at %s is empty or missing required columns. Regenerating...", filepath)
+        return generate_posoco_wb_dataset(output_csv=filepath)
+
+    df["_parsed_ts"] = pd.to_datetime(df["timestamp"], format="mixed", errors="coerce")
+    df = df.dropna(subset=["_parsed_ts"]).drop_duplicates(subset=["_parsed_ts"], keep="last").sort_values("_parsed_ts")
+    df["timestamp"] = df["_parsed_ts"].dt.strftime("%Y-%m-%d %H:%M:%S")
+    df = df.drop(columns=["_parsed_ts"]).reset_index(drop=True)
+
+    if df.empty:
+        return generate_posoco_wb_dataset(output_csv=filepath)
     if "data_source" not in df.columns:
         df["data_source"] = "synthetic_fallback"
     df.attrs["data_source"] = df["data_source"].iloc[0]

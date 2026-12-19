@@ -1,16 +1,10 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
-import { 
-  Thermometer, 
-  RotateCw, 
-  Zap, 
-  ShieldCheck, 
-  AlertTriangle, 
-  Info, 
-  Eye, 
-  Flame,
-  Snowflake,
-  Wind
+import {
+  Thermometer,
+  Zap,
+  Eye,
+  Snowflake
 } from 'lucide-react';
 
 /**
@@ -32,7 +26,8 @@ export default function CitizenTransformer3D({
   const heatWavesRef = useRef([]);
 
   const [scanMode, setScanMode] = useState('thermal'); // 'physical' | 'thermal'
-  const [interactiveRotate, setInteractiveRotate] = useState(true);
+  const [webglError, setWebglError] = useState(null);
+  const interactiveRotate = true;
 
   const loadPct = telemetry?.load_percentage || 74;
   const oilTemp = telemetry?.transformer_oil_temp_c || 64.2;
@@ -45,8 +40,8 @@ export default function CitizenTransformer3D({
     const container = mountRef.current;
     if (!container) return;
 
-    const width = container.clientWidth;
-    const height = container.clientHeight;
+    const width = container.clientWidth || 400;
+    const height = container.clientHeight || 300;
 
     // 1. Scene
     const scene = new THREE.Scene();
@@ -57,14 +52,32 @@ export default function CitizenTransformer3D({
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
     camera.position.set(0, 1.5, 9.5);
 
-    // 3. Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    // 3. Renderer (guarded against WebGL disabled/context loss)
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    } catch (err) {
+      setWebglError(err?.message || 'WebGL initialization failed');
+      return;
+    }
+    setWebglError(null);
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
     container.replaceChildren(renderer.domElement);
     rendererRef.current = renderer;
+
+    const handleContextLost = (event) => {
+      event.preventDefault();
+      cancelAnimationFrame(animFrameIdRef.current);
+      setWebglError('WebGL context lost');
+    };
+    const handleContextRestored = () => {
+      setWebglError(null);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     // 4. Lights
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
@@ -156,7 +169,7 @@ export default function CitizenTransformer3D({
     }
 
     // High Voltage Bushings on Top
-    [-0.45, 0, 0.45].forEach((bx, idx) => {
+    [-0.45, 0, 0.45].forEach((bx) => {
       const bGeo = new THREE.CylinderGeometry(0.06, 0.12, 0.8, 12);
       const bMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.2 });
       const b = new THREE.Mesh(bGeo, bMat);
@@ -210,7 +223,7 @@ export default function CitizenTransformer3D({
 
     const animate = () => {
       animFrameIdRef.current = requestAnimationFrame(animate);
-      const delta = clock.getDelta();
+      clock.getDelta();
       const time = clock.getElapsedTime();
 
       // Smooth interpolation to mouse tilt or gentle idle swing
@@ -234,6 +247,18 @@ export default function CitizenTransformer3D({
     return () => {
       cancelAnimationFrame(animFrameIdRef.current);
       container.removeEventListener('mousemove', handleMouseMove);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => m.dispose());
+          } else {
+            obj.material.dispose();
+          }
+        }
+      });
       renderer.dispose();
       scene.clear();
     };
@@ -292,8 +317,18 @@ export default function CitizenTransformer3D({
       {/* Main Content Layout: 3D Canvas + Citizen Impact Explainer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
         {/* Left 3D Viewport Column (7 cols) */}
-        <div className="lg:col-span-7 relative h-72 lg:h-80 bg-[#03045e] overflow-hidden">
-          <div ref={mountRef} className="w-full h-full cursor-crosshair" />
+        <div role="region" aria-label="3D Neighborhood Distribution Transformer Viewport" className="lg:col-span-7 relative h-72 lg:h-80 bg-[#03045e] overflow-hidden">
+          {webglError ? (
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-[#caf0f8] gap-2">
+              <Zap className="w-7 h-7 text-[#48cae4]" />
+              <p className="text-sm font-bold text-white">3D WebGL Renderer Unavailable</p>
+              <p className="text-xs text-[#90e0ef] max-w-sm">
+                Hardware or browser WebGL context could not be initialized ({webglError}). Live telemetry and outage risk forecasts remain active.
+              </p>
+            </div>
+          ) : (
+            <div ref={mountRef} className="w-full h-full cursor-crosshair" />
+          )}
 
           {/* Floating Status Badge on 3D View */}
           <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#03045e]/85 backdrop-blur-md border border-[#0077b6]/70 text-[11px] font-mono">

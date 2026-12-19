@@ -44,22 +44,24 @@ class DemandResponseEngine:
         Evaluate whether pre-emptive Demand Response is required to avert forced tripping.
         Safety threshold: Trigger DR if predicted risk > 65% or current load > 80%.
         """
-        load_pct = telemetry.get("load_percentage", 70.0)
-        capacity_mva = telemetry.get("capacity_mva", 50.0)
-        active_mw = telemetry.get("active_power_mw", 35.0)
+        load_pct = max(0.0, min(200.0, float(telemetry.get("load_percentage", 70.0) or 0.0)))
+        capacity_mva = max(0.0, float(telemetry.get("capacity_mva", 50.0) or 0.0))
+        active_mw = max(0.0, float(telemetry.get("active_power_mw", 35.0) or 0.0))
         pincode = telemetry.get("pincode", "700117")
         area = telemetry.get("area", "Khardaha")
         substation_name = telemetry.get("substation_name", "Khardaha Substation")
 
-        trigger_needed = (risk_percentage >= 65.0) or (load_pct >= 82.0)
+        trigger_needed = (capacity_mva > 0 and active_mw > 0) and ((risk_percentage >= 65.0) or (load_pct >= 82.0))
 
         # Target: bring substation loading down to 74%
         target_load_pct = 74.0
-        if load_pct > target_load_pct:
+        if not trigger_needed:
+            required_mw_reduction = 0.0
+        elif load_pct > target_load_pct:
             excess_pct = load_pct - target_load_pct
-            required_mw_reduction = round((excess_pct / 100.0) * capacity_mva * 0.92, 2)
+            required_mw_reduction = round(min(active_mw, (excess_pct / 100.0) * capacity_mva * 0.92), 2)
         else:
-            required_mw_reduction = round(0.08 * capacity_mva, 2) if trigger_needed else 0.0
+            required_mw_reduction = round(min(active_mw, 0.08 * capacity_mva), 2)
 
         return {
             "trigger_needed": trigger_needed,
@@ -89,12 +91,52 @@ class DemandResponseEngine:
         area = substation_info.get("area", "Khardaha")
         substation_name = substation_info.get("substation_name", "Khardaha SS")
 
+        substation_id = substation_info.get("substation_id") or substation_info.get("id") or substation_name
+        active_mw = substation_info.get("active_power_mw")
+        required_mw = max(0.0, float(required_mw or 0.0))
+        if active_mw is not None:
+            active_mw = max(0.0, float(active_mw))
+            required_mw = min(required_mw, active_mw)
+
+        # Idempotency guard: return recent active dispatch for the same substation within cooldown (60s)
+        now_dt = datetime.datetime.now()
+        for existing in self.dispatch_history:
+            if existing.get("substation_id") == substation_id:
+                try:
+                    prev_dt = datetime.datetime.strptime(existing["timestamp"], "%Y-%m-%d %H:%M:%S")
+                    if (now_dt - prev_dt).total_seconds() < 60:
+                        return existing
+                except Exception:
+                    pass
+
+        if required_mw <= 0.0 or (active_mw is not None and active_mw <= 0.0):
+            dispatch_result = {
+                "dispatch_id": f"DR-WB-{pincode}-{now_dt.strftime('%H%M%S')}",
+                "timestamp": now_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                "substation_id": substation_id,
+                "substation_name": substation_name,
+                "pincode": pincode,
+                "area": area,
+                "required_mw_reduction": 0.0,
+                "duration_hours": duration_hours,
+                "micro_discount_rate_inr": micro_discount_rate_inr,
+                "target_consumers_notified": 0,
+                "confirmed_participants": 0,
+                "acceptance_rate_pct": 0.0,
+                "achieved_mw_reduction": 0.0,
+                "blackout_averted": True,
+                "total_incentive_payout_inr": 0.0,
+                "sample_sms_logs": []
+            }
+            self.dispatch_history.insert(0, dispatch_result)
+            return dispatch_result
+
         # Estimate number of high-consumption users needed
         # Each domestic AC user shaves ~1.8 kW (raising thermostat to 26°C or turning off 1 AC)
         # Commercial / MSME users shave ~8.5 kW (mix yields ~2.4 kW average across pool)
         avg_kw_per_user = 2.45
         users_needed = int(math.ceil((required_mw * 1000) / avg_kw_per_user))
-        pool_size = max(120, int(users_needed * 1.65))
+        pool_size = max(1, int(users_needed * 1.65))
 
         # Generate realistic simulated SMS records
         sms_logs = []
@@ -135,10 +177,12 @@ class DemandResponseEngine:
             }
             sample_recipients.append(rec)
 
-        # Statistical aggregation for total simulated pool
+        # Statistical aggregation for total simulated pool (capped at active_mw so curtailment <= 100%)
         simulated_accept_rate = random.uniform(0.62, 0.74)
         accepted_count = int(pool_size * simulated_accept_rate)
         total_shaved_mw = round((accepted_count * avg_kw_per_user) / 1000.0, 2)
+        if active_mw is not None:
+            total_shaved_mw = min(total_shaved_mw, round(active_mw, 2))
 
         # Check if required load shed was averted
         blackout_averted = total_shaved_mw >= (required_mw * 0.88)
@@ -147,6 +191,7 @@ class DemandResponseEngine:
         dispatch_result = {
             "dispatch_id": f"DR-WB-{pincode}-{datetime.datetime.now().strftime('%H%M%S')}",
             "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "substation_id": substation_id,
             "substation_name": substation_name,
             "pincode": pincode,
             "area": area,

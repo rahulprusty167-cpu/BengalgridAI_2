@@ -135,26 +135,37 @@ def query_overpass_substations(timeout_sec: int = 8, return_source: bool = False
             logger.info("Querying Overpass mirror (%s) for West Bengal substations...", mirror_url)
             response = requests.post(mirror_url, data={"data": query}, headers=headers, timeout=timeout_sec)
             if response.status_code == 200:
+                if len(response.content) > 2 * 1024 * 1024:
+                    logger.warning("Overpass mirror %s response exceeded 2MB cap; skipping.", mirror_url)
+                    continue
                 data = response.json()
                 elements = data.get("elements", [])
+                if not isinstance(elements, list):
+                    logger.warning("Overpass mirror %s returned malformed elements field.", mirror_url)
+                    continue
                 logger.info("Retrieved %d raw substation nodes from Overpass API (%s)", len(elements), mirror_url)
 
                 if len(elements) >= 5:
                     mapped_substations = []
                     for idx, elem in enumerate(elements[:50]):
-                        tags = elem.get("tags", {})
+                        if not isinstance(elem, dict):
+                            continue
+                        tags = elem.get("tags", {}) or {}
                         elem_type = elem.get("type", "node")
                         
-                        # Extract coordinates
-                        if elem_type == "node":
-                            lat = float(elem.get("lat", 0))
-                            lon = float(elem.get("lon", 0))
-                        else:
-                            center = elem.get("center", {})
-                            lat = float(center.get("lat", 0))
-                            lon = float(center.get("lon", 0))
+                        # Extract and validate coordinates within West Bengal bounding box
+                        try:
+                            if elem_type == "node":
+                                lat = float(elem.get("lat", 0))
+                                lon = float(elem.get("lon", 0))
+                            else:
+                                center = elem.get("center", {}) or {}
+                                lat = float(center.get("lat", 0))
+                                lon = float(center.get("lon", 0))
+                        except (TypeError, ValueError):
+                            continue
 
-                        if not lat or not lon:
+                        if not (21.5 <= lat <= 27.5 and 85.5 <= lon <= 90.0):
                             continue
 
                         pincode, inferred_area = _find_nearest_pincode_and_area(lat, lon)

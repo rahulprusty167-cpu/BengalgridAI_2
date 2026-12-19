@@ -1,4 +1,3 @@
-import React from 'react';
 import { MapPin, Gauge, Thermometer, ShieldAlert } from 'lucide-react';
 
 export default function TelemetryCards({ substation, telemetry, prediction }) {
@@ -49,11 +48,10 @@ export default function TelemetryCards({ substation, telemetry, prediction }) {
                 {telemetry.telemetry_source || 'Simulated'}
               </span>
             </div>
-            <div className={`p-1.5 rounded-lg border ${
-              loadPct < 75 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-100 dark:border-emerald-500/40' :
+            <div className={`p-1.5 rounded-lg border ${loadPct < 75 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-100 dark:border-emerald-500/40' :
               loadPct < 85 ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-100 dark:border-amber-500/40' :
-              'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 border-rose-100 dark:border-rose-500/40'
-            }`}>
+                'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 border-rose-100 dark:border-rose-500/40'
+              }`}>
               <Gauge className="w-4 h-4" />
             </div>
           </div>
@@ -63,23 +61,21 @@ export default function TelemetryCards({ substation, telemetry, prediction }) {
               {loadPct}
             </span>
             <span className="text-sm font-semibold text-[#0077b6] dark:text-[#48cae4]">%</span>
-            <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded ${
-              loadPct < 75 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40' :
+            <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded ${loadPct < 75 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40' :
               loadPct < 85 ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/40' :
-              'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40'
-            }`}>
+                'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40'
+              }`}>
               {loadPct < 75 ? 'Optimal' : loadPct < 85 ? 'Elevated' : 'Overload'}
             </span>
           </div>
 
           {/* Progress bar */}
           <div className="w-full h-2 rounded-full bg-[#caf0f8]/70 dark:bg-[#020b33] overflow-hidden mb-2">
-            <div 
-              className={`h-full rounded-full transition-all duration-300 ${
-                loadPct < 75 ? 'bg-emerald-600 dark:bg-emerald-500' :
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${loadPct < 75 ? 'bg-emerald-600 dark:bg-emerald-500' :
                 loadPct < 85 ? 'bg-amber-500' :
-                'bg-rose-600 dark:bg-rose-500'
-              }`}
+                  'bg-rose-600 dark:bg-rose-500'
+                }`}
               style={{ width: `${Math.min(100, loadPct)}%` }}
             />
           </div>
@@ -120,12 +116,11 @@ export default function TelemetryCards({ substation, telemetry, prediction }) {
 
           {/* Progress bar */}
           <div className="w-full h-2 rounded-full bg-[#caf0f8]/70 dark:bg-[#020b33] overflow-hidden mb-2">
-            <div 
-              className={`h-full rounded-full transition-all duration-300 ${
-                oilTemp < 72 ? 'bg-emerald-600 dark:bg-emerald-500' :
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${oilTemp < 72 ? 'bg-emerald-600 dark:bg-emerald-500' :
                 oilTemp < 80 ? 'bg-amber-500' :
-                'bg-rose-600 dark:bg-rose-500'
-              }`}
+                  'bg-rose-600 dark:bg-rose-500'
+                }`}
               style={{ width: `${Math.min(100, (oilTemp / 85) * 100)}%` }}
             />
           </div>
@@ -149,39 +144,35 @@ export default function TelemetryCards({ substation, telemetry, prediction }) {
                 AI Forecast
               </span>
             </div>
-            <div className={`p-1.5 rounded-lg border ${
-              isSafe ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-100 dark:border-emerald-500/40' :
+            <div className={`p-1.5 rounded-lg border ${isSafe ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-100 dark:border-emerald-500/40' :
               riskPct < 75 ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-100 dark:border-amber-500/40' :
-              'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 border-rose-100 dark:border-rose-500/40'
-            }`}>
+                'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 border-rose-100 dark:border-rose-500/40'
+              }`}>
               <ShieldAlert className="w-4 h-4" />
             </div>
           </div>
 
           <div className="flex items-baseline gap-1.5 mb-2">
-            <span className={`text-3xl font-bold font-mono tracking-tight ${
-              isSafe ? 'text-emerald-800 dark:text-emerald-300' : riskPct < 75 ? 'text-amber-800 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300'
-            }`}>
+            <span className={`text-3xl font-bold font-mono tracking-tight ${isSafe ? 'text-emerald-800 dark:text-emerald-300' : riskPct < 75 ? 'text-amber-800 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300'
+              }`}>
               {riskPct}%
             </span>
             <span className="text-xs font-medium text-[#023e8a]/75 dark:text-[#90e0ef]">Probability</span>
-            <span className={`ml-auto text-xs font-bold px-2 py-0.5 rounded uppercase ${
-              isSafe ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40' :
+            <span className={`ml-auto text-xs font-bold px-2 py-0.5 rounded uppercase ${isSafe ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40' :
               riskPct < 75 ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/40' :
-              'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40'
-            }`}>
+                'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40'
+              }`}>
               {prediction.status}
             </span>
           </div>
 
           {/* Progress bar */}
           <div className="w-full h-2 rounded-full bg-[#caf0f8]/70 dark:bg-[#020b33] overflow-hidden mb-2">
-            <div 
-              className={`h-full rounded-full transition-all duration-300 ${
-                isSafe ? 'bg-emerald-600 dark:bg-emerald-500' :
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${isSafe ? 'bg-emerald-600 dark:bg-emerald-500' :
                 riskPct < 75 ? 'bg-amber-500' :
-                'bg-rose-600 dark:bg-rose-500'
-              }`}
+                  'bg-rose-600 dark:bg-rose-500'
+                }`}
               style={{ width: `${riskPct}%` }}
             />
           </div>

@@ -6,6 +6,7 @@ PM2.5, PM10, and AQI for West Bengal (focusing on Khardaha & Kolkata).
 
 import datetime
 import logging
+import math
 import requests
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -63,16 +64,32 @@ def compute_ac_stress_factor(apparent_temp: float, us_aqi: int) -> float:
     to keep all windows closed and operate air conditioning / chillers at maximum continuous duty,
     producing an anomalous non-linear transformer load spike.
     """
-    # Baseline multiplier: 1.0 at 28°C
-    temp_stress = max(0.0, (apparent_temp - 28.0) * 0.035)
+    try:
+        app_t = float(apparent_temp)
+        if not math.isfinite(app_t):
+            app_t = 28.0
+    except (TypeError, ValueError):
+        app_t = 28.0
+    app_t = max(-20.0, min(75.0, app_t))
 
-    # AQI stress: above 150, closed-room AC factor increases by 0.15 to 0.35
+    try:
+        aqi_val = float(us_aqi)
+        if not math.isfinite(aqi_val):
+            aqi_val = 50.0
+    except (TypeError, ValueError):
+        aqi_val = 50.0
+    aqi_val = max(0.0, min(500.0, aqi_val))
+
+    # Baseline multiplier: 1.0 at 28°C
+    temp_stress = max(0.0, (app_t - 28.0) * 0.035)
+
+    # AQI stress: above 150, closed-room AC factor increases up to 0.35
     aqi_stress = 0.0
-    if us_aqi > 150:
-        aqi_stress = min(0.35, (us_aqi - 150) * 0.002)
+    if aqi_val > 150:
+        aqi_stress = min(0.35, (aqi_val - 150) * 0.002)
 
     total_factor = round(1.0 + temp_stress + aqi_stress, 3)
-    return max(1.0, total_factor)
+    return min(2.5, max(1.0, total_factor))
 
 
 def fetch_live_weather(lat: float, lon: float, timeout_sec: int = 5):

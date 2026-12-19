@@ -1,15 +1,7 @@
-import React from 'react';
-import { 
-  X, 
-  Zap, 
-  Activity, 
-  Thermometer, 
-  AlertTriangle, 
-  ShieldCheck, 
-  ArrowRight, 
-  Radio, 
-  Maximize2,
-  Sliders
+import {
+  X,
+  ArrowRight,
+  Radio
 } from 'lucide-react';
 import Substation3DPreview from './Substation3DPreview';
 
@@ -133,9 +125,8 @@ export default function SubstationPopupModal({
             <span className="text-[10px] font-sans font-medium text-slate-400 block mb-0.5">
               AI Outage Risk
             </span>
-            <span className={`text-sm font-black ${
-              node.risk_pct >= 75 ? 'text-rose-400' : node.risk_pct >= 45 ? 'text-amber-400' : 'text-emerald-400'
-            }`}>
+            <span className={`text-sm font-black ${node.risk_pct >= 75 ? 'text-rose-400' : node.risk_pct >= 45 ? 'text-amber-400' : 'text-emerald-400'
+              }`}>
               {node.risk_pct}%
             </span>
           </div>

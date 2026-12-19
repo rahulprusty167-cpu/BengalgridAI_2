@@ -32,16 +32,16 @@ python run.py
 
 ### Option 2: Run via NPM (React + Vite)
 ```bash
-npm install
-npm run dev
+npm install        # On Windows PowerShell, use: npm.cmd install
+npm run dev        # On Windows PowerShell, use: npm.cmd run dev
 ```
 Open **`http://localhost:3000`**.
 
 ### Option 3: Companion Streamlit App (Python)
 ```bash
 .\.venv\Scripts\activate
-pip install streamlit plotly pydeck pandas numpy xgboost shap requests
-streamlit run app.py
+pip install -r requirements.txt
+streamlit run app.py --server.address 127.0.0.1
 ```
 Open **`http://localhost:8501`**.
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { 
   BatteryCharging, 
   Droplets, 
@@ -8,7 +8,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 
-export default function CitizenReadiness({ pincode, areaName }) {
+export default function CitizenReadiness({ pincode }) {
   const [completedActions, setCompletedActions] = useState({
     inverter: false,
     water: false,
@@ -16,10 +16,18 @@ export default function CitizenReadiness({ pincode, areaName }) {
   });
 
   const toggleAction = (key) => {
-    setCompletedActions(prev => ({
-      ...prev,
-      [key]: !prev[key]
-    }));
+    setCompletedActions(prev => {
+      switch (key) {
+        case 'inverter':
+          return { ...prev, inverter: !prev.inverter };
+        case 'water':
+          return { ...prev, water: !prev.water };
+        case 'precool':
+          return { ...prev, precool: !prev.precool };
+        default:
+          return prev;
+      }
+    });
   };
 
   const completedCount = Object.values(completedActions).filter(Boolean).length;

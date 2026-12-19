@@ -134,4 +134,58 @@
   border-top-color: #030a38 !important;
 }
 
+.substation-pin-dot {
+  border-color: #ffffff;
+}
+
+.substation-pin-dot--selected {
+  border-color: #03045e;
+}
+
+.dark .substation-pin-dot--selected {
+  border-color: #48cae4;
+}
+
+.leaflet-tooltip-title {
+  color: #03045e;
+}
+
+.dark .leaflet-tooltip-title {
+  color: #caf0f8;
+}
+
+.leaflet-tooltip-sub {
+  color: #023e8a;
+}
+
+.dark .leaflet-tooltip-sub {
+  color: #90e0ef;
+}
+
+.leaflet-tooltip-divider {
+  border-top: 1px solid #f1f5f9;
+}
+
+.dark .leaflet-tooltip-divider {
+  border-top-color: #0077b6;
+}
+
+.leaflet-tooltip-ratio--critical {
+  color: #991b1b;
+}
+
+.leaflet-tooltip-ratio--elevated {
+  color: #92400e;
+}
+
+.leaflet-tooltip-ratio--normal {
+  color: #065f46;
+}
+
+.dark .leaflet-tooltip-ratio--critical,
+.dark .leaflet-tooltip-ratio--elevated,
+.dark .leaflet-tooltip-ratio--normal {
+  color: #48cae4;
+}
+
 

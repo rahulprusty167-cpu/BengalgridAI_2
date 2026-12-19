@@ -1,4 +1,3 @@
-import React from 'react';
 import { ShieldCheck, AlertTriangle, AlertOctagon, Clock, CheckCircle2 } from 'lucide-react';
 
 export default function StatusBanner({ prediction, substation, telemetry }) {
@@ -10,7 +9,6 @@ export default function StatusBanner({ prediction, substation, telemetry }) {
   const safeUntilDate = new Date(now.getTime() + safeHours * 3600 * 1000);
   const safeUntilStr = safeUntilDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  const isSafe = riskPct < 45;
   const isWarn = riskPct >= 45 && riskPct < 75;
   const isCrit = riskPct >= 75;
 

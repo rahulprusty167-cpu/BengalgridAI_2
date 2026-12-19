@@ -1,15 +1,13 @@
-import React from 'react';
-import { 
-  Zap, 
-  Users, 
-  Cpu, 
-  Thermometer, 
-  Droplets, 
-  Flame, 
-  Wind, 
-  RefreshCw, 
+import {
+  Zap,
+  Users,
+  Cpu,
+  Thermometer,
+  Droplets,
+  Flame,
+  Wind,
+  RefreshCw,
   Activity,
-  ShieldCheck,
   Radio,
   Clock,
   Sun,
@@ -120,7 +118,9 @@ export default function Sidebar({
           {/* Locality & Satellite Ping Info */}
           <div className="flex items-center justify-between text-[10px] font-mono text-[#90e0ef] mb-2.5 px-0.5">
             <span>Station: <strong className="text-white">{envData.area || 'Khardaha'}</strong></span>
-            <span className="text-[#48cae4] font-semibold">{envData.latency_ms ? `${envData.latency_ms}ms ping` : 'Live Weather API'}</span>
+            <span className="text-[#48cae4] font-semibold">
+              {envData.is_live ? (envData.latency_ms ? `${envData.latency_ms}ms ping` : 'Live Weather API') : 'Fallback Physics'}
+            </span>
           </div>
 
           {/* Flat Corporate Data Cards */}

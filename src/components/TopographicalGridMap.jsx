@@ -1,18 +1,20 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import L from 'leaflet';
-import { 
-  MapPin, 
-  Layers, 
-  RotateCcw, 
-  Activity, 
-  Zap, 
-  ShieldAlert, 
-  AlertTriangle, 
-  CheckCircle2,
-  SlidersHorizontal,
-  ExternalLink,
+import {
+  MapPin,
+  RotateCcw,
+  Zap,
   Box
 } from 'lucide-react';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 /**
  * TopographicalGridMap
@@ -85,7 +87,16 @@ export default function TopographicalGridMap({
 
     mapInstanceRef.current = map;
 
+    let resizeObserver = null;
+    if (typeof globalThis.ResizeObserver === 'function') {
+      resizeObserver = new globalThis.ResizeObserver(() => {
+        map.invalidateSize();
+      });
+      resizeObserver.observe(mapContainerRef.current);
+    }
+
     return () => {
+      if (resizeObserver) resizeObserver.disconnect();
       map.remove();
       mapInstanceRef.current = null;
       tileLayerRef.current = null;
@@ -99,10 +110,12 @@ export default function TopographicalGridMap({
     const nextUrl = isDark
       ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
       : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-    tileLayer.setUrl(nextUrl);
+    if (tileLayer._url !== nextUrl) {
+      tileLayer.setUrl(nextUrl);
+    }
   }, [isDark]);
 
-  // Update Markers when visibleNodes or selectedSubstationId changes
+  // Update Markers when visibleNodes or selectedSubstationId changes (theme updates use CSS classes)
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -119,21 +132,27 @@ export default function TopographicalGridMap({
       const pinColor = isCritical ? '#dc2626' : isElevated ? '#d97706' : '#059669';
       const statusBg = isCritical ? '#fef2f2' : isElevated ? '#fffbeb' : '#ecfdf5';
       const statusTextColor = isCritical ? '#991b1b' : isElevated ? '#92400e' : '#065f46';
-      
+      const ratioClass = isCritical
+        ? 'leaflet-tooltip-ratio--critical'
+        : isElevated
+          ? 'leaflet-tooltip-ratio--elevated'
+          : 'leaflet-tooltip-ratio--normal';
+
       const pinSize = isSelected ? 26 : 18;
       const borderWidth = isSelected ? 3 : 2;
-      const borderColor = isSelected ? (isDark ? '#48cae4' : '#03045e') : '#ffffff';
+      const dotClass = isSelected ? 'substation-pin-dot substation-pin-dot--selected' : 'substation-pin-dot';
 
       // Professional flat marker pin
       const icon = L.divIcon({
         className: 'custom-substation-pin',
         html: `
-          <div style="
+          <div class="${dotClass}" style="
             width: ${pinSize}px;
             height: ${pinSize}px;
             border-radius: 50%;
             background-color: ${pinColor};
-            border: ${borderWidth}px solid ${borderColor};
+            border-width: ${borderWidth}px;
+            border-style: solid;
             box-shadow: 0 2px 4px rgba(0,0,0,0.18);
             display: flex;
             align-items: center;
@@ -155,14 +174,10 @@ export default function TopographicalGridMap({
       const loadPct = node.load_pct || (node.telemetry && node.telemetry.load_percentage) || '—';
       const oilTemp = node.oil_temp_c || (node.telemetry && node.telemetry.transformer_oil_temp_c) || '—';
 
-      const titleTextColor = isDark ? '#caf0f8' : '#03045e';
-      const subTextColor = isDark ? '#90e0ef' : '#023e8a';
-      const dividerColor = isDark ? '#0077b6' : '#f1f5f9';
-
       const tooltipContent = `
         <div style="padding: 10px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 220px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; gap: 8px;">
-            <span style="font-size: 13px; font-weight: 700; color: ${titleTextColor};">${node.name}</span>
+            <span class="leaflet-tooltip-title" style="font-size: 13px; font-weight: 700;">${escapeHtml(node.name)}</span>
             <span style="
               font-size: 10px;
               font-weight: 700;
@@ -172,27 +187,27 @@ export default function TopographicalGridMap({
               background-color: ${statusBg};
               color: ${statusTextColor};
               border: 1px solid rgba(0,0,0,0.06);
-            ">${node.status}</span>
+            ">${escapeHtml(node.status)}</span>
           </div>
-          <div style="font-size: 11px; color: ${subTextColor}; margin-bottom: 8px;">
-            ${node.area} • Pincode ${node.pincode} • ${node.operator}
+          <div class="leaflet-tooltip-sub" style="font-size: 11px; margin-bottom: 8px;">
+            ${escapeHtml(node.area)} • Pincode ${escapeHtml(node.pincode)} • ${escapeHtml(node.operator)}
           </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 1px solid ${dividerColor}; padding-top: 8px; font-size: 11px;">
+          <div class="leaflet-tooltip-divider" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 8px; font-size: 11px;">
             <div>
-              <span style="color: ${subTextColor}; display: block; font-size: 10px; text-transform: uppercase;">Voltage:</span>
-              <strong style="color: ${titleTextColor}; font-weight: 600;">${node.voltage_kv} kV</strong>
+              <span class="leaflet-tooltip-sub" style="display: block; font-size: 10px; text-transform: uppercase;">Voltage:</span>
+              <strong class="leaflet-tooltip-title" style="font-weight: 600;">${escapeHtml(node.voltage_kv)} kV</strong>
             </div>
             <div>
-              <span style="color: ${subTextColor}; display: block; font-size: 10px; text-transform: uppercase;">Active Load:</span>
-              <strong style="color: ${titleTextColor}; font-weight: 600;">${activeMw} MW</strong>
+              <span class="leaflet-tooltip-sub" style="display: block; font-size: 10px; text-transform: uppercase;">Active Load:</span>
+              <strong class="leaflet-tooltip-title" style="font-weight: 600;">${escapeHtml(activeMw)} MW</strong>
             </div>
             <div>
-              <span style="color: ${subTextColor}; display: block; font-size: 10px; text-transform: uppercase;">Load Ratio:</span>
-              <strong style="color: ${isDark ? '#48cae4' : statusTextColor}; font-weight: 700;">${loadPct}%</strong>
+              <span class="leaflet-tooltip-sub" style="display: block; font-size: 10px; text-transform: uppercase;">Load Ratio:</span>
+              <strong class="${ratioClass}" style="font-weight: 700;">${escapeHtml(loadPct)}%</strong>
             </div>
             <div>
-              <span style="color: ${subTextColor}; display: block; font-size: 10px; text-transform: uppercase;">Oil Temp:</span>
-              <strong style="color: ${titleTextColor}; font-weight: 600;">${oilTemp}°C</strong>
+              <span class="leaflet-tooltip-sub" style="display: block; font-size: 10px; text-transform: uppercase;">Oil Temp:</span>
+              <strong class="leaflet-tooltip-title" style="font-weight: 600;">${escapeHtml(oilTemp)}°C</strong>
             </div>
           </div>
         </div>
@@ -211,14 +226,7 @@ export default function TopographicalGridMap({
 
       markersRef.current[node.id] = marker;
     });
-  }, [visibleNodes, selectedSubstationId, onSelectSubstation, isDark]);
-
-  // Pan to selected node when selection changes externally
-  const handleRecenter = (lat, lon) => {
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.flyTo([lat, lon], 13, { duration: 0.8 });
-    }
-  };
+  }, [visibleNodes, selectedSubstationId, onSelectSubstation]);
 
   const handleResetView = () => {
     if (mapInstanceRef.current) {
@@ -306,10 +314,18 @@ export default function TopographicalGridMap({
 
       {/* Map Viewport */}
       <div className="relative w-full h-[520px]">
-        <div ref={mapContainerRef} className="w-full h-full" />
+        <div ref={mapContainerRef} role="region" aria-label="West Bengal 50-Substation Geospatial Map" className="w-full h-full" />
+
+        {visibleNodes.length === 0 && (
+          <div className="absolute inset-0 z-[500] flex items-center justify-center pointer-events-none">
+            <div className="bg-white/95 dark:bg-[#03045e]/95 px-4 py-3 rounded-xl border border-[#90e0ef] dark:border-[#0077b6] shadow-dropdown text-xs font-semibold text-[#03045e] dark:text-[#caf0f8]">
+              No substations match the selected &ldquo;{filterStatus}&rdquo; filter.
+            </div>
+          </div>
+        )}
 
         {/* Selected Substation Quick Info Overlay Card */}
-        {selectedNode && (
+        {selectedNode && visibleNodes.length > 0 && (
           <div className="absolute bottom-4 left-4 z-[500] max-w-sm bg-white/95 dark:bg-[#03045e]/95 backdrop-blur-md border border-[#90e0ef] dark:border-[#0077b6] rounded-xl p-3.5 shadow-dropdown pointer-events-auto">
             <div className="flex items-start justify-between gap-3 mb-2">
               <div>
@@ -378,21 +394,21 @@ export default function TopographicalGridMap({
 
         {/* Legend Overlay Card */}
         <div className="absolute top-4 right-4 z-[500] bg-white/95 dark:bg-[#03045e]/95 backdrop-blur-md border border-[#90e0ef] dark:border-[#0077b6] rounded-lg p-2.5 shadow-dropdown text-xs pointer-events-auto">
-          <span className="text-[10px] font-bold text-slate-400 dark:text-[#90e0ef] uppercase tracking-wider block mb-1.5">
+          <span className="text-[10px] font-bold text-[#023e8a]/80 dark:text-[#90e0ef] uppercase tracking-wider block mb-1.5">
             Status Legend
           </span>
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-slate-700 dark:text-[#caf0f8]">
+            <div className="flex items-center gap-2 text-[#03045e] dark:text-[#caf0f8]">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-emerald-100 dark:ring-emerald-500/30" />
-              <span>Normal (&lt;70% load)</span>
+              <span>Normal (&lt;45% risk)</span>
             </div>
-            <div className="flex items-center gap-2 text-slate-700 dark:text-[#caf0f8]">
+            <div className="flex items-center gap-2 text-[#03045e] dark:text-[#caf0f8]">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-600 ring-2 ring-amber-100 dark:ring-amber-500/30" />
-              <span>Elevated (70–85%)</span>
+              <span>Elevated (45–74% risk)</span>
             </div>
-            <div className="flex items-center gap-2 text-slate-700 dark:text-[#caf0f8]">
+            <div className="flex items-center gap-2 text-[#03045e] dark:text-[#caf0f8]">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-100 dark:ring-rose-500/30" />
-              <span>Critical (&gt;85% load)</span>
+              <span>Critical (&ge;75% risk)</span>
             </div>
           </div>
         </div>

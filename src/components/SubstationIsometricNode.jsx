@@ -1,5 +1,3 @@
-import React from 'react';
-
 /**
  * SubstationIsometricNode
  * Renders an individual 3D isometric substation model (transformer building,

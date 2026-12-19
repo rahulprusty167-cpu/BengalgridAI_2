@@ -1,14 +1,6 @@
-import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
-import { 
-  Search, 
-  MapPin, 
-  ShieldCheck, 
-  Clock, 
-  Zap, 
-  Sparkles,
-  Info,
-  Radio,
-  Sliders,
+import { useState, useEffect, useMemo, Suspense, lazy } from 'react';
+import {
+  Search,
   AlertTriangle,
   Sun,
   Moon
@@ -19,12 +11,13 @@ import TelemetryCards from './components/TelemetryCards';
 import CitizenReadiness from './components/CitizenReadiness';
 import ExplainabilityCard from './components/ExplainabilityCard';
 import DemandResponseWidget from './components/DemandResponseWidget';
-import CitizenTransformer3D from './components/3d/CitizenTransformer3D';
 import Footer from './components/Footer';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsAndConditions from './components/TermsAndConditions';
+import ErrorBoundary from './components/ErrorBoundary';
 
-// Code-split heavy Operator Console to make Citizen View load instantly
+// Code-split heavy 3D and Operator views to keep initial Citizen Portal load lightweight
+const CitizenTransformer3D = lazy(() => import('./components/3d/CitizenTransformer3D'));
 const OperatorConsole = lazy(() => import('./components/OperatorConsole'));
 
 function OperatorConsoleSkeleton() {
@@ -58,7 +51,6 @@ export default function App() {
   const [envData, setEnvData] = useState(DEFAULT_ENV_DATA);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(new Date().toLocaleTimeString());
-  const [searchFilter, setSearchFilter] = useState('');
   const [isDark, setIsDark] = useState(() => {
     try {
       return localStorage.getItem('bengalgrid_theme') === 'dark';
@@ -92,8 +84,10 @@ export default function App() {
         setRoute('privacy');
       } else if (path === '/terms' || hash === '#/terms' || hash === '#terms') {
         setRoute('terms');
-      } else {
+      } else if (path === '/' || path === '') {
         setRoute('dashboard');
+      } else {
+        setRoute('notfound');
       }
     };
 
@@ -176,7 +170,7 @@ export default function App() {
   // High-frequency telemetry heartbeat ticker (every 5 seconds)
   useEffect(() => {
     const interval = setInterval(() => {
-      setTelemetry(prev => generateSubstationTelemetry(activeSubstation, envData, new Date()));
+      setTelemetry(() => generateSubstationTelemetry(activeSubstation, envData, new Date()));
       setLastUpdated(new Date().toLocaleTimeString());
     }, 5000);
     return () => clearInterval(interval);
@@ -228,6 +222,25 @@ export default function App() {
           <PrivacyPolicy onBack={() => navigateTo('dashboard')} />
         ) : route === 'terms' ? (
           <TermsAndConditions onBack={() => navigateTo('dashboard')} />
+        ) : route === 'notfound' ? (
+          <div className="max-w-xl mx-auto my-12 p-8 rounded-2xl bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-card text-center space-y-4">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-[#caf0f8] dark:bg-[#023e8a] text-[#0077b6] dark:text-[#48cae4]">
+              404 • Route Not Found
+            </span>
+            <h1 className="text-2xl font-extrabold text-[#03045e] dark:text-white">
+              Page Not Found
+            </h1>
+            <p className="text-xs text-[#023e8a]/85 dark:text-[#ade8f4]">
+              The requested path does not exist in BengalGrid AI. Return to the main dashboard to view grid telemetry and outage readiness.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigateTo('dashboard')}
+              className="px-4 py-2 rounded-lg bg-[#0077b6] hover:bg-[#023e8a] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Return to Dashboard
+            </button>
+          </div>
         ) : viewMode === 'citizen' ? (
           /* ========================================================
              CITIZEN OUTAGE READINESS PORTAL VIEW
@@ -264,12 +277,12 @@ export default function App() {
               {/* Status Pill & Theme Toggle in Hero */}
               <div className="flex items-center gap-2 flex-wrap self-start md:self-auto">
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60 shadow-sm">
-                  <span className={`w-2 h-2 rounded-full ${envData.is_live ? 'bg-emerald-500 animate-pulse' : 'bg-[#00b4d8]'}`} />
+                  <span className={`w-2 h-2 rounded-full ${envData.is_live ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                   <span className="text-xs font-semibold text-[#03045e] dark:text-[#caf0f8]">
-                    {envData.is_live ? `Live Open-Meteo (${envData.latency_ms || 120}ms)` : 'Grid Synced'}
+                    {envData.is_live ? `Live Open-Meteo (${envData.latency_ms || 120}ms)` : 'Offline Fallback Active'}
                   </span>
                   <span className="text-[10px] font-mono text-[#023e8a] dark:text-[#90e0ef] bg-[#caf0f8] dark:bg-[#023e8a] px-1.5 py-0.5 rounded font-bold border border-[#90e0ef] dark:border-[#0096c7]/60">
-                    Live Weather API
+                    {envData.is_live ? 'Live Weather API' : 'Synthetic Physics'}
                   </span>
                 </div>
 
@@ -290,12 +303,14 @@ export default function App() {
             <div className="p-4 rounded-xl bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
               {/* Search Dropdown */}
               <div className="flex-1 max-w-md">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#023e8a]/80 dark:text-[#90e0ef] block mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="citizen-pincode-select" className="text-[11px] font-bold uppercase tracking-wider text-[#023e8a]/80 dark:text-[#90e0ef] block mb-1.5 flex items-center gap-1.5">
                   <Search className="w-3.5 h-3.5 text-[#0077b6] dark:text-[#48cae4]" />
                   Select or Enter 6-Digit West Bengal Pincode:
                 </label>
                 <div className="relative">
                   <select
+                    id="citizen-pincode-select"
+                    aria-label="Select 6-Digit West Bengal Pincode"
                     value={selectedPincode}
                     onChange={(e) => setSelectedPincode(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-lg bg-[#caf0f8]/30 dark:bg-[#020b33] border border-[#90e0ef] dark:border-[#0077b6]/70 hover:border-[#0096c7] dark:hover:border-[#48cae4] text-xs font-semibold text-[#03045e] dark:text-[#caf0f8] focus:outline-none focus:border-[#0077b6] dark:focus:border-[#48cae4] focus:bg-white dark:focus:bg-[#03045e] transition-colors"
@@ -340,12 +355,16 @@ export default function App() {
             />
 
             {/* Neighborhood Distribution Transformer 3D Digital Twin */}
-            <CitizenTransformer3D
-              pincode={selectedPincode}
-              areaName={activeSubstation.area}
-              telemetry={telemetry}
-              prediction={prediction}
-            />
+            <ErrorBoundary fallbackTitle="3D Transformer Twin Unavailable">
+              <Suspense fallback={<div className="h-80 rounded-2xl border border-[#90e0ef] dark:border-[#0077b6]/50 bg-white dark:bg-[#041247] animate-pulse" />}>
+                <CitizenTransformer3D
+                  pincode={selectedPincode}
+                  areaName={activeSubstation.area}
+                  telemetry={telemetry}
+                  prediction={prediction}
+                />
+              </Suspense>
+            </ErrorBoundary>
 
             {/* Telemetry Metrics Row (4 SCADA Cards) */}
             <div>
@@ -388,9 +407,11 @@ export default function App() {
           /* ========================================================
              SCADA OPERATOR DIGITAL TWIN CONSOLE VIEW
              ======================================================== */
-          <Suspense fallback={<OperatorConsoleSkeleton />}>
-            <OperatorConsole envData={envData} isDark={isDark} onToggleTheme={toggleTheme} />
-          </Suspense>
+          <ErrorBoundary fallbackTitle="SCADA Operator Console Failed to Load" onReset={() => setViewMode('citizen')}>
+            <Suspense fallback={<OperatorConsoleSkeleton />}>
+              <OperatorConsole envData={envData} isDark={isDark} onToggleTheme={toggleTheme} />
+            </Suspense>
+          </ErrorBoundary>
         )}
 
         {/* Global Application Footer */}

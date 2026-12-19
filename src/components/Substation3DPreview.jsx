@@ -1,6 +1,6 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
-import { Layers, Thermometer, Activity, Eye, RotateCw } from 'lucide-react';
+import { Activity } from 'lucide-react';
 
 /**
  * Substation3DPreview
@@ -12,10 +12,10 @@ export default function Substation3DPreview({ node, status }) {
   const [previewMode, setPreviewMode] = useState('isometric'); // 'isometric' | 'thermal'
   const animFrameIdRef = useRef(null);
 
-  const statusColorHex = 
-    status === 'CRITICAL' ? 0xf43f5e : 
-    status === 'ELEVATED' ? 0xf59e0b : 
-    0x10b981;
+  const statusColorHex =
+    status === 'CRITICAL' ? 0xf43f5e :
+      status === 'ELEVATED' ? 0xf59e0b :
+        0x10b981;
 
   const oilTemp = node?.oil_temp_c || 58.3;
 
@@ -85,7 +85,7 @@ export default function Substation3DPreview({ node, status }) {
     // Main Transformer Tank
     const tankGeo = new THREE.BoxGeometry(2.4, 1.8, 1.9);
     const isThermal = previewMode === 'thermal';
-    const tankColor = isThermal 
+    const tankColor = isThermal
       ? (status === 'CRITICAL' ? 0xef4444 : status === 'ELEVATED' ? 0xf59e0b : 0x10b981)
       : 0x334155;
 
@@ -123,7 +123,7 @@ export default function Substation3DPreview({ node, status }) {
     });
 
     // 3 High Voltage Ceramic Bushings
-    [-0.6, 0, 0.6].forEach((bx, idx) => {
+    [-0.6, 0, 0.6].forEach((bx) => {
       const bGeo = new THREE.CylinderGeometry(0.05, 0.09, 0.8, 12);
       const bMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.1 });
       const b = new THREE.Mesh(bGeo, bMat);
@@ -185,7 +185,7 @@ export default function Substation3DPreview({ node, status }) {
 
     const animate = () => {
       animFrameIdRef.current = requestAnimationFrame(animate);
-      const time = clock.getElapsedTime();
+      clock.getElapsedTime();
 
       // Gentle auto rotation when not dragging
       if (!isDragging) {
@@ -219,21 +219,19 @@ export default function Substation3DPreview({ node, status }) {
         <div className="flex items-center gap-1 bg-slate-950/80 rounded-lg p-0.5 border border-slate-800 backdrop-blur-md">
           <button
             onClick={() => setPreviewMode('isometric')}
-            className={`px-2 py-0.5 rounded text-[9px] font-bold transition-all ${
-              previewMode === 'isometric'
-                ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-500/40'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+            className={`px-2 py-0.5 rounded text-[9px] font-bold transition-all ${previewMode === 'isometric'
+              ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-500/40'
+              : 'text-slate-400 hover:text-slate-200'
+              }`}
           >
             3D Mesh
           </button>
           <button
             onClick={() => setPreviewMode('thermal')}
-            className={`px-2 py-0.5 rounded text-[9px] font-bold transition-all ${
-              previewMode === 'thermal'
-                ? 'bg-amber-500/30 text-amber-300 border border-amber-500/40'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+            className={`px-2 py-0.5 rounded text-[9px] font-bold transition-all ${previewMode === 'thermal'
+              ? 'bg-amber-500/30 text-amber-300 border border-amber-500/40'
+              : 'text-slate-400 hover:text-slate-200'
+              }`}
           >
             Thermal IR
           </button>

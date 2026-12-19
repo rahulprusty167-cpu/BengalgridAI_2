@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowLeft, FileText, AlertTriangle, Scale, Mail } from 'lucide-react';
 
 export default function TermsAndConditions({ onBack }) {
@@ -40,10 +39,6 @@ export default function TermsAndConditions({ onBack }) {
 
       {/* Terms Content Body */}
       <div className="bg-white dark:bg-[#041247] p-6 md:p-8 rounded-2xl border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-card space-y-6 text-sm text-[#023e8a] dark:text-[#ade8f4] leading-relaxed">
-        {/* ==================================================================== */}
-        {/* TODO: Paste finalized legal terms and conditions here               */}
-        {/* Replace the placeholder sections below with your finalized legal wording */}
-        {/* ==================================================================== */}
 
         <section className="space-y-2">
           <h2 className="text-base font-bold text-[#03045e] dark:text-white flex items-center gap-2">
@@ -82,7 +77,6 @@ export default function TermsAndConditions({ onBack }) {
           </h2>
           <p className="text-xs text-[#023e8a]/85 dark:text-[#ade8f4]/90 leading-relaxed">
             For questions regarding licensing, source code, or terms of use:
-            {/* TODO: Replace contact email with your finalized address */}
             <span className="font-mono text-[#0077b6] dark:text-[#48cae4] font-semibold ml-1">contact@bengalgrid.ai</span>
           </p>
         </section>

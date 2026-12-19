@@ -8,15 +8,35 @@ Provides explainability powered by SHAP.
 from datetime import datetime
 import os
 import math
-import pickle
 import logging
 import numpy as np
 import pandas as pd
 import xgboost as xgb
 import shap
+from sklearn.metrics import precision_score, recall_score, f1_score, roc_auc_score, brier_score_loss
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
+
+
+def _safe_float(value, default: float, min_val: float = None, max_val: float = None) -> float:
+    try:
+        if value is None or isinstance(value, bool):
+            return default
+        num = float(value)
+        if not math.isfinite(num):
+            return default
+        if min_val is not None:
+            num = max(min_val, num)
+        if max_val is not None:
+            num = min(max_val, num)
+        return num
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_int(value, default: int, min_val: int = None, max_val: int = None) -> int:
+    return int(round(_safe_float(value, float(default), float(min_val) if min_val is not None else None, float(max_val) if max_val is not None else None)))
 
 MODEL_PATH = "data/xgboost_thermal_model.json"
 EXPLAINER_PATH = "data/shap_explainer.pkl"
@@ -168,9 +188,13 @@ def load_real_training_data(csv_path: str = REAL_DATASET_PATH) -> pd.DataFrame:
     if "temp_delta_c" not in df.columns and "transformer_oil_temp_c" in df.columns and "ambient_temp_c" in df.columns:
         df["temp_delta_c"] = df["transformer_oil_temp_c"] - df["ambient_temp_c"]
 
+    if "timestamp" in df.columns:
+        df["_parsed_ts"] = pd.to_datetime(df["timestamp"], errors="coerce")
+        df = df.dropna(subset=["_parsed_ts"]).sort_values("_parsed_ts").drop(columns=["_parsed_ts"]).reset_index(drop=True)
+
     if "hour_of_day" not in df.columns:
         if "timestamp" in df.columns:
-            df["hour_of_day"] = pd.to_datetime(df["timestamp"]).dt.hour
+            df["hour_of_day"] = pd.to_datetime(df["timestamp"], errors="coerce").dt.hour.fillna(18).astype(int)
         else:
             df["hour_of_day"] = 18
 
@@ -214,17 +238,35 @@ class ThermalOverloadPredictor:
         self.explainer = None
         self.feature_names = FEATURE_NAMES
         self.real_csv_path = real_csv_path
+        self.training_metrics = {}
         self._load_or_train()
 
+    def _compute_validation_metrics(self, X_val: pd.DataFrame, y_val: pd.Series) -> dict:
+        probs = self.model.predict_proba(X_val)[:, 1]
+        preds = (probs >= 0.5).astype(int)
+        metrics = {
+            "accuracy": round(float(self.model.score(X_val, y_val)), 4),
+            "precision": round(float(precision_score(y_val, preds, zero_division=0)), 4),
+            "recall": round(float(recall_score(y_val, preds, zero_division=0)), 4),
+            "f1": round(float(f1_score(y_val, preds, zero_division=0)), 4),
+            "brier_score": round(float(brier_score_loss(y_val, probs)), 4),
+        }
+        if len(np.unique(y_val)) > 1:
+            metrics["roc_auc"] = round(float(roc_auc_score(y_val, probs)), 4)
+        else:
+            metrics["roc_auc"] = 0.5
+        return metrics
+
     def _load_or_train(self):
-        """Load pre-trained model or train on launch."""
-        if os.path.exists(MODEL_PATH) and os.path.exists(EXPLAINER_PATH):
+        """Load pre-trained JSON model or train on launch, rebuilding TreeExplainer safely without pickle."""
+        if os.path.exists(MODEL_PATH):
             try:
                 self.model = xgb.XGBClassifier()
                 self.model.load_model(MODEL_PATH)
-                with open(EXPLAINER_PATH, "rb") as f:
-                    self.explainer = pickle.load(f)
-                logger.info("Loaded pre-trained XGBoost model & SHAP explainer.")
+                self.explainer = shap.TreeExplainer(self.model, feature_perturbation="tree_path_dependent")
+                val_df = generate_synthetic_training_data(1000)
+                self.training_metrics = self._compute_validation_metrics(val_df[self.feature_names], val_df["overload_in_4h"])
+                logger.info("Loaded pre-trained XGBoost model & rebuilt SHAP explainer.")
                 return
             except Exception as e:
                 logger.warning("Failed to load saved model (%s). Retraining...", e)
@@ -263,42 +305,50 @@ class ThermalOverloadPredictor:
         )
         self.model.fit(X_train, y_train)
 
-        # Accuracy metrics
+        # Accuracy & calibration metrics
         train_acc = self.model.score(X_train, y_train)
-        test_acc = self.model.score(X_test, y_test)
-        logger.info("XGBoost trained successfully: Train Acc: %.3f, Test Acc: %.3f", train_acc, test_acc)
+        self.training_metrics = self._compute_validation_metrics(X_test, y_test)
+        logger.info(
+            "XGBoost trained: Train Acc=%.3f, Val Acc=%.3f, F1=%.3f, ROC-AUC=%.3f, Brier=%.4f",
+            train_acc,
+            self.training_metrics["accuracy"],
+            self.training_metrics["f1"],
+            self.training_metrics["roc_auc"],
+            self.training_metrics["brier_score"],
+        )
 
         os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
         self.model.save_model(MODEL_PATH)
 
-        # Build SHAP TreeExplainer with tree_path_dependent perturbation
+        # Build SHAP TreeExplainer with tree_path_dependent perturbation (no pickle persistence needed)
         logger.info("Building SHAP TreeExplainer...")
         self.explainer = shap.TreeExplainer(self.model, feature_perturbation="tree_path_dependent")
-        with open(EXPLAINER_PATH, "wb") as f:
-            pickle.dump(self.explainer, f)
 
-        logger.info("Model and SHAP explainer saved to %s and %s", MODEL_PATH, EXPLAINER_PATH)
+        logger.info("Model saved to %s and SHAP explainer initialized in memory", MODEL_PATH)
 
     def predict_risk(self, telemetry: dict, env_data: dict) -> dict:
         """
         Predict 4-hour thermal overload probability and compute SHAP explanation.
         """
-        # Prepare feature vector
-        load_pct = float(telemetry.get("load_percentage", 65.0))
-        active_mw = float(telemetry.get("active_power_mw", 25.0))
-        reactive_mvar = float(telemetry.get("reactive_power_mvar", 8.0))
-        pf = float(telemetry.get("power_factor", 0.94))
-        oil_temp = float(telemetry.get("transformer_oil_temp_c", 68.0))
-        amb_temp = float(env_data.get("temperature_c", telemetry.get("ambient_temp_c", 34.0)))
-        delta_t = round(oil_temp - amb_temp, 1)
-        app_temp = float(env_data.get("apparent_temperature_c", 41.0))
-        humidity = float(env_data.get("relative_humidity_pct", 75.0))
-        aqi = int(env_data.get("aqi_us", 185))
-        ac_factor = float(env_data.get("ac_load_stress_factor", 1.35))
+        telemetry = telemetry if isinstance(telemetry, dict) else {}
+        env_data = env_data if isinstance(env_data, dict) else {}
+
+        # Prepare sanitized feature vector matching training units & formulas
+        load_pct = _safe_float(telemetry.get("load_percentage", 65.0), 65.0, 0.0, 200.0)
+        active_mw = _safe_float(telemetry.get("active_power_mw", 25.0), 25.0, 0.0, 1000.0)
+        reactive_mvar = _safe_float(telemetry.get("reactive_power_mvar", 8.0), 8.0, 0.0, 1000.0)
+        pf = _safe_float(telemetry.get("power_factor", 0.94), 0.94, 0.5, 1.0)
+        oil_temp = _safe_float(telemetry.get("transformer_oil_temp_c", 68.0), 68.0, -20.0, 160.0)
+        amb_temp = _safe_float(env_data.get("temperature_c", telemetry.get("ambient_temp_c", 34.0)), 34.0, -20.0, 60.0)
+        delta_t = round(max(0.0, oil_temp - amb_temp), 1)
+        app_temp = _safe_float(env_data.get("apparent_temperature_c", 41.0), 41.0, -20.0, 75.0)
+        humidity = _safe_float(env_data.get("relative_humidity_pct", 75.0), 75.0, 0.0, 100.0)
+        aqi = _safe_int(env_data.get("aqi_us", 185), 185, 0, 500)
+        ac_factor = _safe_float(env_data.get("ac_load_stress_factor", 1.35), 1.35, 1.0, 2.5)
         hour = int(datetime.now().hour)
-        voltage_nominal = float(telemetry.get("voltage_kv", 33.0))
-        capacity = float(telemetry.get("capacity_mva", 50.0))
-        voltage_drop = round((1.0 - (load_pct / 100.0)) * 2.5, 2)
+        capacity = _safe_float(telemetry.get("capacity_mva", 50.0), 50.0, 1.0, 1000.0)
+        # Matches training formula at generate_synthetic_training_data: (load_pct / 100.0 - 0.5) * 5.0
+        voltage_drop = round((load_pct / 100.0 - 0.5) * 5.0, 2)
 
         feat_dict = {
             "load_percentage": load_pct,
@@ -323,20 +373,29 @@ class ThermalOverloadPredictor:
         prob_overload = float(self.model.predict_proba(row_df)[0, 1])
         risk_pct = round(prob_overload * 100, 1)
 
-        # Estimate Safe Window in hours
-        if risk_pct > 75:
+        # Estimate Safe Window in hours (aligned >= 75 / >= 45 cutoffs with JS engine)
+        if risk_pct >= 75:
             safe_hours = round(max(0.75, 4.0 - (risk_pct - 75) * 0.1), 1)
             status = "CRITICAL OUTAGE RISK"
-        elif risk_pct > 45:
+        elif risk_pct >= 45:
             safe_hours = round(max(1.8, 5.0 - (risk_pct - 45) * 0.08), 1)
             status = "ELEVATED GRID STRESS"
         else:
             safe_hours = round(min(8.0, 5.5 + (45 - risk_pct) * 0.05), 1)
             status = "STABLE - SAFE WINDOW"
 
-        # Compute SHAP values
+        # Compute SHAP values safely across SHAP 1D / 2D / 3D / list outputs
         shap_raw = self.explainer.shap_values(row_df)
-        shap_array = shap_raw[0] if isinstance(shap_raw, np.ndarray) and len(shap_raw.shape) == 2 else shap_raw
+        if isinstance(shap_raw, list):
+            shap_arr = np.asarray(shap_raw[-1], dtype=float)
+        else:
+            shap_arr = np.asarray(shap_raw, dtype=float)
+        if shap_arr.ndim == 3:
+            shap_array = shap_arr[0, :, -1]
+        elif shap_arr.ndim == 2:
+            shap_array = shap_arr[0]
+        else:
+            shap_array = shap_arr.reshape(-1)
 
         # Format Plain-Language SHAP Attributions for Citizens
         top_indices = np.argsort(np.abs(shap_array))[::-1][:3]
@@ -349,8 +408,9 @@ class ThermalOverloadPredictor:
             impact_direction = "increasing risk" if shap_impact > 0 else "keeping grid safe"
 
             if feat == "ac_load_stress_factor" or feat == "apparent_temp_c":
+                heat_desc = "increasing risk" if shap_impact > 0 else ("below peak heatwave baseline" if app_temp >= 38.0 else "keeping grid safe")
                 plain_attributions.append(
-                    f"Severe Heat Index ({app_temp}°C feels-like): Non-linear domestic & commercial AC cooling surge ({impact_direction})."
+                    f"Severe Heat Index ({app_temp}°C feels-like): Non-linear domestic & commercial AC cooling surge ({heat_desc})."
                 )
             elif feat == "us_aqi":
                 plain_attributions.append(

@@ -1,20 +1,13 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  Activity, 
-  AlertTriangle, 
-  Radio, 
-  MapPin, 
-  Sliders, 
-  Send, 
-  Layers, 
-  BarChart3, 
-  Search, 
-  Filter,
+import { useState, useMemo } from 'react';
+import {
+  AlertTriangle,
+  Sliders,
+  Send,
+  Layers,
+  BarChart3,
+  Search,
   CheckCircle2,
   TrendingUp,
-  Cpu,
-  ShieldAlert,
-  Clock,
   Box,
   Sun,
   Moon
@@ -36,6 +29,7 @@ import { CURATED_SUBSTATIONS } from '../data/substationsData';
 import { generateSubstationTelemetry, predictRisk, generatePosocoDataset } from '../services/gridEngine';
 import TopographicalGridMap from './TopographicalGridMap';
 import Substation3DScene from './3d/Substation3DScene';
+import ErrorBoundary from './ErrorBoundary';
 
 export default function OperatorConsole({ envData, isDark = false, onToggleTheme }) {
   const [activeTab, setActiveTab] = useState('dr');
@@ -47,7 +41,6 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
   const [drSubId, setDrSubId] = useState('WB_SS_01');
   const [discountRate, setDiscountRate] = useState(7.5);
   const [drDuration, setDrDuration] = useState(2);
-  const [dispatchLogs, setDispatchLogs] = useState([]);
   const [lastDispatch, setLastDispatch] = useState(null);
 
   // Compute telemetry and risks across all 50 substations
@@ -122,7 +115,6 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
     };
 
     setLastDispatch(newDispatch);
-    setDispatchLogs(prev => [newDispatch, ...prev]);
   };
 
   return (
@@ -599,7 +591,7 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
               <h4 className="text-xs font-bold uppercase tracking-wider text-[#03045e] dark:text-[#caf0f8] mb-3">
                 West Bengal State Total Demand vs Utility Split (MW)
               </h4>
-              <div className="h-64">
+              <div role="img" aria-label="West Bengal State Total Demand vs Utility Split Line Chart" className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={posocoData.slice(-36)}>
                     <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#023e8a' : '#ade8f4'} />
@@ -621,7 +613,7 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[#03045e] dark:text-[#caf0f8] mb-3">
                   Live Grid Frequency Stability (Target: 50.00 Hz)
                 </h4>
-                <div className="h-48">
+                <div role="img" aria-label="Live Grid Frequency Stability Line Chart" className="h-48">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={posocoData.slice(-36)}>
                       <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#023e8a' : '#ade8f4'} />
@@ -639,7 +631,7 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
                 <h4 className="text-xs font-bold uppercase tracking-wider text-[#03045e] dark:text-[#caf0f8] mb-3">
                   Monsoon Heat Index (Apparent Temp) vs Ambient Temp (°C)
                 </h4>
-                <div className="h-48">
+                <div role="img" aria-label="Monsoon Heat Index vs Ambient Temperature Line Chart" className="h-48">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={posocoData.slice(-36)}>
                       <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#023e8a' : '#ade8f4'} />
@@ -678,7 +670,7 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
                 </span>
               </div>
 
-              <div className="h-64">
+              <div role="img" aria-label="XGBoost SHAP Diagnostic Feature Impact Bar Chart" className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart 
                     layout="vertical"
@@ -743,12 +735,14 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
             </div>
 
             {/* 3D Scene Viewport */}
-            <Substation3DScene
-              substation={selectedNode}
-              telemetry={selectedNode.telemetry}
-              status={selectedNode.status}
-              height="540px"
-            />
+            <ErrorBoundary fallbackTitle="3D Substation Scene Unavailable">
+              <Substation3DScene
+                substation={selectedNode}
+                telemetry={selectedNode.telemetry}
+                status={selectedNode.status}
+                height="540px"
+              />
+            </ErrorBoundary>
 
             {/* Engineering Asset Telemetry Specs Strip */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono">

@@ -1,21 +1,14 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { 
-  RotateCw, 
-  ZoomIn, 
-  ZoomOut, 
-  Maximize2, 
-  Layers, 
-  Thermometer, 
-  Zap, 
-  Eye, 
-  ShieldCheck, 
-  AlertTriangle,
+import {
+  RotateCw,
+  Layers,
+  Thermometer,
+  Zap,
+  Eye,
   Flame,
-  Activity,
-  Info,
-  Sliders
+  Info
 } from 'lucide-react';
 
 /**
@@ -36,8 +29,7 @@ export default function Substation3DScene({
   substation,
   telemetry,
   status = 'NORMAL',
-  height = '520px',
-  compact = false
+  height = '520px'
 }) {
   const mountRef = useRef(null);
   const sceneRef = useRef(null);
@@ -56,6 +48,7 @@ export default function Substation3DScene({
   const [viewMode, setViewMode] = useState('physical'); // 'physical' | 'thermal' | 'emf'
   const [autoRotate, setAutoRotate] = useState(true);
   const [selectedHotspot, setSelectedHotspot] = useState(null);
+  const [webglError, setWebglError] = useState(null);
 
   // Status colors
   const statusColorHex = 
@@ -74,8 +67,8 @@ export default function Substation3DScene({
     const container = mountRef.current;
     if (!container) return;
 
-    const width = container.clientWidth;
-    const height = container.clientHeight;
+    const width = container.clientWidth || 600;
+    const height = container.clientHeight || 520;
 
     // 1. Scene
     const scene = new THREE.Scene();
@@ -87,8 +80,15 @@ export default function Substation3DScene({
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
     camera.position.set(22, 14, 24);
 
-    // 3. Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    // 3. Renderer (guarded against WebGL disabled/context loss)
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    } catch (err) {
+      setWebglError(err?.message || 'WebGL initialization failed');
+      return;
+    }
+    setWebglError(null);
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -97,6 +97,17 @@ export default function Substation3DScene({
     renderer.toneMappingExposure = 1.1;
     container.replaceChildren(renderer.domElement);
     rendererRef.current = renderer;
+
+    const handleContextLost = (event) => {
+      event.preventDefault();
+      cancelAnimationFrame(animFrameIdRef.current);
+      setWebglError('WebGL context lost');
+    };
+    const handleContextRestored = () => {
+      setWebglError(null);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     // 4. OrbitControls
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -220,6 +231,18 @@ export default function Substation3DScene({
       cancelAnimationFrame(animFrameIdRef.current);
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('click', handleClick);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => m.dispose());
+          } else {
+            obj.material.dispose();
+          }
+        }
+      });
       controls.dispose();
       renderer.dispose();
       scene.clear();
@@ -431,7 +454,7 @@ export default function Substation3DScene({
       bushingGroup.userData = {
         hotspot: {
           id: `bushing_${i}`,
-          title: `HV 33kV Porcelain Bushing (Phase ${['R', 'Y', 'B'][i]})`,
+          title: `HV 33kV Porcelain Bushing (Phase ${['R', 'Y', 'B'].at(i)})`,
           details: 'Outdoor condenser bushing with shedding porcelain skirts and corona ring.',
           ratedKv: `${voltageKv} kV`,
           dielectricLoss: '0.003 tan δ (Safe)',
@@ -463,7 +486,7 @@ export default function Substation3DScene({
 
       // Phase identification band
       const bandGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.15, 16);
-      const bandMat = new THREE.MeshBasicMaterial({ color: bushingPhaseColors[i] });
+      const bandMat = new THREE.MeshBasicMaterial({ color: bushingPhaseColors.at(i) });
       const band = new THREE.Mesh(bandGeo, bandMat);
       band.position.y = 2.0;
       bushingGroup.add(band);
@@ -572,7 +595,7 @@ export default function Substation3DScene({
 
     for (let p = 0; p < particleCount; p++) {
       const lineIdx = p % 3;
-      const bx = bushingPositions[lineIdx];
+      const bx = bushingPositions.at(lineIdx);
       const z = (p / particleCount) * 10;
       const y = 7.5 + (z / 10) * 4;
       particlePos[p * 3] = bx + (Math.random() - 0.5) * 0.2;
@@ -633,7 +656,7 @@ export default function Substation3DScene({
   };
 
   // Switch materials between Physical, Thermal IR, and EMF modes
-  const updateMaterialModes = (mode, tempC, load, statusColor) => {
+  const updateMaterialModes = (mode, tempC, _load, _statusColor) => {
     if (!coreMeshRef.current) return;
 
     if (mode === 'thermal') {
@@ -642,6 +665,7 @@ export default function Substation3DScene({
         tempC >= 70 ? new THREE.Color(0xf59e0b) : 
         new THREE.Color(0x10b981);
 
+      if (coreMeshRef.current.material) coreMeshRef.current.material.dispose();
       coreMeshRef.current.material = new THREE.MeshStandardMaterial({
         color: thermalColor,
         roughness: 0.3,
@@ -651,6 +675,7 @@ export default function Substation3DScene({
       });
 
       radiatorMeshesRef.current.forEach(mesh => {
+        if (mesh.material) mesh.material.dispose();
         mesh.material = new THREE.MeshStandardMaterial({
           color: 0xd97706,
           roughness: 0.4,
@@ -663,6 +688,7 @@ export default function Substation3DScene({
         sceneRef.current.background = new THREE.Color(0x0f0714);
       }
     } else if (mode === 'emf') {
+      if (coreMeshRef.current.material) coreMeshRef.current.material.dispose();
       coreMeshRef.current.material = new THREE.MeshStandardMaterial({
         color: 0x00f0ff,
         wireframe: true,
@@ -671,6 +697,7 @@ export default function Substation3DScene({
       });
 
       radiatorMeshesRef.current.forEach(mesh => {
+        if (mesh.material) mesh.material.dispose();
         mesh.material = new THREE.MeshStandardMaterial({
           color: 0x38bdf8,
           wireframe: true,
@@ -680,9 +707,10 @@ export default function Substation3DScene({
       });
 
       if (sceneRef.current) {
-        sceneRef.current.background = new THREE.Color(0x040817);
+        sceneRef.current.background = new THREE.Color(0x03045e);
       }
     } else {
+      if (coreMeshRef.current.material) coreMeshRef.current.material.dispose();
       coreMeshRef.current.material = new THREE.MeshStandardMaterial({
         color: 0x475569,
         metalness: 0.65,
@@ -692,6 +720,7 @@ export default function Substation3DScene({
       });
 
       radiatorMeshesRef.current.forEach(mesh => {
+        if (mesh.material) mesh.material.dispose();
         mesh.material = new THREE.MeshStandardMaterial({
           color: 0x475569,
           metalness: 0.6,
@@ -701,7 +730,7 @@ export default function Substation3DScene({
       });
 
       if (sceneRef.current) {
-        sceneRef.current.background = new THREE.Color(0x0b1120);
+        sceneRef.current.background = new THREE.Color(0x021b4d);
       }
     }
   };
@@ -718,11 +747,23 @@ export default function Substation3DScene({
   return (
     <div className="relative rounded-2xl overflow-hidden border border-[#0077b6] bg-[#03045e] shadow-2xl group select-none">
       {/* 3D WebGL Canvas Container */}
-      <div 
-        ref={mountRef} 
+      <div
+        role="region"
+        aria-label="3D Substation Digital Twin Viewport"
+        ref={mountRef}
         style={{ height }}
         className="w-full cursor-grab active:cursor-grabbing"
-      />
+      >
+        {webglError && (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-[#caf0f8] gap-2">
+            <Zap className="w-8 h-8 text-[#48cae4]" />
+            <p className="text-sm font-bold text-white">3D WebGL Renderer Unavailable</p>
+            <p className="text-xs text-[#90e0ef] max-w-md">
+              WebGL context could not be initialized ({webglError}). All SCADA metrics, geospatial map, and DR controls remain active.
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* Top Floating Controls Bar */}
       <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none flex-wrap gap-2">

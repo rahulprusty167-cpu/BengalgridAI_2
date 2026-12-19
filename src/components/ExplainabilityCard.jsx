@@ -1,4 +1,3 @@
-import React from 'react';
 import { Brain, Info } from 'lucide-react';
 
 export default function ExplainabilityCard({ attributions }) {

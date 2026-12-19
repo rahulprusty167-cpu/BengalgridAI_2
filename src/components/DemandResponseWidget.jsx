@@ -1,11 +1,18 @@
-import React, { useState } from 'react';
-import { IndianRupee, MessageSquare, Send, CheckCircle2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { IndianRupee, MessageSquare, Send } from 'lucide-react';
 
 export default function DemandResponseWidget({ pincode, areaName }) {
   const [selectedTier, setSelectedTier] = useState('B');
   const [phone, setPhone] = useState('');
   const [enrolled, setEnrolled] = useState(false);
   const [smsData, setSmsData] = useState(null);
+  const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    setEnrolled(false);
+    setSmsData(null);
+    setFormError('');
+  }, [pincode]);
 
   const tiers = [
     {
@@ -33,11 +40,17 @@ export default function DemandResponseWidget({ pincode, areaName }) {
 
   const handleOptIn = (e) => {
     e.preventDefault();
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 10) {
+      setFormError('Please enter a valid 10-digit mobile number for the simulated SMS preview.');
+      return;
+    }
+    setFormError('');
     const activeTier = tiers.find(t => t.id === selectedTier) || tiers[1];
     const billCredit = activeTier.kwSaved * 2 * 7.50; // 2 hours @ 7.50/kWh
-    
+
     setSmsData({
-      phone,
+      phone: phone.trim(),
       kwSaved: activeTier.kwSaved,
       rebate: billCredit.toFixed(2),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -111,10 +124,20 @@ export default function DemandResponseWidget({ pincode, areaName }) {
             <input
               type="text"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              maxLength={20}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                if (formError) setFormError('');
+              }}
               placeholder="+91 98301 44520"
+              aria-label="Registered Mobile for Automated SMS Credit"
               className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#020b33] border border-[#90e0ef] dark:border-[#0077b6]/70 text-xs font-mono text-[#03045e] dark:text-[#caf0f8] placeholder:text-[#0096c7]/60 focus:outline-none focus:ring-2 focus:ring-[#00b4d8] focus:border-[#0077b6] dark:focus:border-[#48cae4] transition-all"
             />
+            {formError && (
+              <p role="alert" className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">
+                {formError}
+              </p>
+            )}
             <p className="text-[11px] text-[#023e8a]/75 dark:text-[#90e0ef]/80 mt-1.5 leading-relaxed">
               By submitting, you agree this is a demo — no real SMS will be sent and your number is not stored.
             </p>

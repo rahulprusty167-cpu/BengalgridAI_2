@@ -4,25 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230077b6'><path d='M13 2L3 14h9l-1 8 10-12h-9l1-8z'/></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.basemaps.cartocdn.com; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://*.basemaps.cartocdn.com; object-src 'none'; base-uri 'self';"
+    />
     <title>BengalGrid AI | Smart Grid Digital Twin</title>
     <meta name="description" content="AI-Driven Smart Grid Digital Twin for West Bengal - Khardaha, Barrackpore, & Greater Kolkata Outage Readiness and SCADA Telemetry" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript>
-      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    </noscript>
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('bengalgrid_theme');
-          if (saved === 'dark') {
-            document.documentElement.classList.add('dark');
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="/theme-init.js"></script>
   </head>
   <body class="bg-[#effafd] dark:bg-[#020826] text-[#03045e] dark:text-[#caf0f8] antialiased selection:bg-[#00b4d8]/20 selection:text-[#03045e] dark:selection:text-[#caf0f8] min-h-screen">
     <div id="root">

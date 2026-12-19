@@ -8,6 +8,7 @@ import os
 import sys
 import time
 import json
+import html
 import datetime
 import pandas as pd
 import numpy as np
@@ -181,6 +182,16 @@ def init_services():
 
 streamer, predictor, dr_engine = init_services()
 
+
+@st.cache_data(ttl=30, show_spinner=False)
+def cached_live_weather(lat: float = 22.7196, lon: float = 88.3803):
+    return get_live_weather_and_aqi(lat=lat, lon=lon)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def cached_posoco_dataset():
+    return load_posoco_wb_dataset()
+
 # --- Sidebar: Control & Environment Telemetry ---
 with st.sidebar:
     st.markdown('<span class="header-badge">Digital Twin Control Room</span>', unsafe_allow_html=True)
@@ -204,8 +215,8 @@ with st.sidebar:
     st.markdown("---")
     st.subheader("🌐 Live Environmental Feeds")
 
-    # Environmental Fetch (Open-Meteo API)
-    env_data = get_live_weather_and_aqi(lat=22.7196, lon=88.3803)
+    # Environmental Fetch (Open-Meteo API, cached 30s)
+    env_data = cached_live_weather(lat=22.7196, lon=88.3803)
 
     c1, c2 = st.columns(2)
     with c1:
@@ -222,6 +233,7 @@ with st.sidebar:
     # Simulation speed & live refresh
     st.caption("Simulated Grid Telemetry Streamer (Demo): 50 Substations @ 5s synthetic interval.")
     if st.button("🔄 Refresh Telemetry & Live Weather"):
+        cached_live_weather.clear()
         st.rerun()
 
 
@@ -314,13 +326,13 @@ if view_mode == "👥 Citizen Outage Readiness":
         <div class="{banner_class}">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
                 <div>
-                    <h2 style="margin:0 0 6px 0; font-size:1.8rem; font-weight:800; color:{banner_color};">{headline}</h2>
-                    <p style="margin:0; font-size:1.05rem; color:#cbd5e1;">{subtitle}</p>
+                    <h2 style="margin:0 0 6px 0; font-size:1.8rem; font-weight:800; color:{banner_color};">{html.escape(str(headline))}</h2>
+                    <p style="margin:0; font-size:1.05rem; color:#cbd5e1;">{html.escape(str(subtitle))}</p>
                 </div>
                 <div style="text-align:right; margin-top:10px;">
                     <div style="font-size:0.85rem; color:#94a3b8; text-transform:uppercase; font-weight:600;">Calculated Safe Window</div>
                     <div style="font-size:2.2rem; font-weight:900; color:#f8fafc;">~{safe_hours} Hours</div>
-                    <div style="font-size:0.88rem; color:{banner_color}; font-weight:600;">Estimated Stable Until: {safe_until} (AI forecast, not a guarantee)</div>
+                    <div style="font-size:0.88rem; color:{banner_color}; font-weight:600;">Estimated Stable Until: {html.escape(str(safe_until))} (AI forecast, not a guarantee)</div>
                 </div>
             </div>
         </div>
@@ -390,7 +402,7 @@ if view_mode == "👥 Citizen Outage Readiness":
         for idx, item in enumerate(prediction["plain_language_attributions"], 1):
             st.markdown(f"""
                 <div class="shap-card">
-                    <strong>Factor #{idx}:</strong> {item}
+                    <strong>Factor #{idx}:</strong> {html.escape(str(item))}
                 </div>
             """, unsafe_allow_html=True)
 
@@ -426,18 +438,19 @@ if view_mode == "👥 Citizen Outage Readiness":
             index=1
         )
 
-        user_phone = st.text_input("Enter Mobile Number for SMS Confirmation:", value="", placeholder="+91 98301 44520")
+        user_phone = st.text_input("Enter Mobile Number for SMS Confirmation:", value="", max_chars=20, placeholder="+91 98301 44520")
         st.caption("🔒 By submitting, you agree this is a demo — no real SMS will be sent and your number is not stored.")
 
         if st.button("📲 Opt-In & Receive Automated Discount SMS", type="primary", use_container_width=True):
             kw_saved = 2.0 if "Option B" in opt_in_tier else (1.2 if "Option A" in opt_in_tier else 8.0)
             rebate = kw_saved * 2 * 7.50
+            safe_phone = html.escape(user_phone.strip()) if user_phone.strip() else "[Registered User]"
             st.success(f"✅ Success! Your meter is enrolled in the 2-Hour Demand Response Window for Pincode {pincode}.")
 
             st.markdown(f"""
                 <div class="sms-phone-frame">
                     <strong>[DEMO SMS] Grid Relief Program Notification</strong><br>
-                    "Thank you {user_phone or '[Registered User]'}. Your participation in the Khardaha/Kolkata Smart Grid Relief Program is confirmed.
+                    "Thank you {safe_phone}. Your participation in the Khardaha/Kolkata Smart Grid Relief Program is confirmed.
                     Please keep connected load reduced by ~{kw_saved} kW between 18:00 - 20:00.
                     A micro-discount credit of <strong>₹{rebate:.2f}</strong> has been logged to your consumer account (simulated, not a real transaction)."
                 </div>
@@ -686,7 +699,7 @@ else:
                     micro_discount_rate_inr=discount_rate,
                     duration_hours=dr_duration
                 )
-                st.session_data = dispatch_res
+                st.session_state["last_dispatch"] = dispatch_res
 
         # Display Dispatch Result & SMS Telemetry Log
         history = dr_engine.get_dispatch_history()
@@ -742,7 +755,7 @@ else:
         st.subheader("POSOCO / Grid-India State-Level Demand Curve Calibration")
         st.caption("Hourly load curves modeled on West Bengal SLDC / ERLDC historical diurnal profiles")
 
-        posoco_df = load_posoco_wb_dataset()
+        posoco_df = cached_posoco_dataset()
         data_source = getattr(posoco_df, "attrs", {}).get("data_source") or (posoco_df["data_source"].iloc[0] if "data_source" in posoco_df.columns else "synthetic_fallback")
         if data_source == "live_grid_india_erldc":
             st.markdown("""
