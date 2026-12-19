@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -7,25 +8,40 @@ export default {
   theme: {
     extend: {
       colors: {
+        ocean: {
+          twilight: '#03045e',
+          french: '#023e8a',
+          teal: '#0077b6',
+          bluegreen: '#0096c7',
+          turquoise: '#00b4d8',
+          aqua: '#48cae4',
+          frosted: '#90e0ef',
+          frosted2: '#ade8f4',
+          lightcyan: '#caf0f8',
+        },
         brand: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
+          50: '#caf0f8',
+          100: '#ade8f4',
+          200: '#90e0ef',
+          300: '#48cae4',
+          400: '#00b4d8',
+          500: '#0096c7',
+          600: '#0077b6',
+          700: '#023e8a',
+          800: '#03045e',
+          900: '#03045e',
         },
         corporate: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
+          50: '#effafd',
+          100: '#caf0f8',
+          200: '#ade8f4',
+          300: '#90e0ef',
+          400: '#48cae4',
+          500: '#0096c7',
+          600: '#0077b6',
+          700: '#023e8a',
+          800: '#03045e',
+          900: '#03045e',
         },
         utility: {
           normal: '#059669',

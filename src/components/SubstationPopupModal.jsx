@@ -32,13 +32,13 @@ export default function SubstationPopupModal({
   return (
     <div
       style={modalPositionStyle}
-      className="absolute z-40 w-84 sm:w-96 rounded-2xl bg-slate-950/85 backdrop-blur-2xl border border-slate-700/80 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9),0_0_30px_rgba(6,182,212,0.15)] overflow-hidden transition-all duration-300 animate-in fade-in zoom-in-95 pointer-events-auto"
+      className="absolute z-40 w-84 sm:w-96 rounded-2xl bg-[#03045e]/90 backdrop-blur-2xl border border-[#0077b6]/80 shadow-[0_25px_60px_-15px_rgba(3,4,94,0.9),0_0_30px_rgba(0,180,216,0.2)] overflow-hidden transition-all duration-300 animate-in fade-in zoom-in-95 pointer-events-auto"
     >
       {/* Top Header Bar */}
-      <div className="p-4 pb-3 border-b border-slate-800/80 flex items-start justify-between gap-3 bg-gradient-to-r from-slate-900/90 to-slate-950/90">
+      <div className="p-4 pb-3 border-b border-[#0077b6]/60 flex items-start justify-between gap-3 bg-gradient-to-r from-[#023e8a]/90 to-[#03045e]/90">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#00b4d8]/15 text-[#90e0ef] border border-[#48cae4]/40">
               {node.id}
             </span>
 
@@ -64,8 +64,8 @@ export default function SubstationPopupModal({
           <h3 className="text-base font-black text-white tracking-tight leading-snug">
             {node.name}
           </h3>
-          <p className="text-xs text-slate-400 font-medium">
-            {node.area} • Pincode: <span className="text-cyan-300 font-mono">{node.pincode}</span>
+          <p className="text-xs text-[#90e0ef] font-medium">
+            {node.area} • Pincode: <span className="text-[#caf0f8] font-mono">{node.pincode}</span>
           </p>
         </div>
 
@@ -73,7 +73,7 @@ export default function SubstationPopupModal({
         <button
           onClick={onClose}
           aria-label="Close Substation Details Modal"
-          className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors focus:outline-none"
+          className="p-1.5 rounded-lg bg-[#023e8a] hover:bg-[#0077b6] text-[#ade8f4] hover:text-white border border-[#0077b6] transition-colors focus:outline-none"
           title="Close Pop-up"
         >
           <X className="w-4 h-4" />
@@ -150,7 +150,7 @@ export default function SubstationPopupModal({
         {/* Action Button: Stage Pre-Emptive DR Dispatch */}
         <button
           onClick={() => onStageDR(node)}
-          className="w-full mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-black text-xs transition-all shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] flex items-center justify-center gap-2 group cursor-pointer"
+          className="w-full mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#00b4d8] to-[#48cae4] hover:from-[#48cae4] hover:to-[#90e0ef] text-[#03045e] font-black text-xs transition-all shadow-[0_0_20px_rgba(0,180,216,0.35)] hover:shadow-[0_0_25px_rgba(72,202,228,0.55)] flex items-center justify-center gap-2 group cursor-pointer"
         >
           <span>Stage Pre-Emptive DR Dispatch</span>
           <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />

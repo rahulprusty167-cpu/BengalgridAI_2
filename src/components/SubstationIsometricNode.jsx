@@ -60,24 +60,24 @@ export default function SubstationIsometricNode({
         {isSelected && (
           <div className="absolute inset-0 pointer-events-none flex items-center justify-center -top-3">
             {/* Outer expanding ripple ring */}
-            <div className="absolute w-24 h-24 rounded-full border-2 border-cyan-400/60 animate-aqua-ring" />
+            <div className="absolute w-24 h-24 rounded-full border-2 border-[#48cae4]/60 animate-aqua-ring" />
             
             {/* Secondary delayed expanding ripple ring */}
             <div 
-              className="absolute w-24 h-24 rounded-full border border-cyan-300/40 animate-aqua-ring" 
+              className="absolute w-24 h-24 rounded-full border border-[#90e0ef]/45 animate-aqua-ring" 
               style={{ animationDelay: '0.8s' }} 
             />
 
             {/* Core intense pulsing aqua halo */}
-            <div className="absolute w-16 h-16 rounded-full bg-cyan-400/20 border-2 border-cyan-300 animate-aqua-halo" />
+            <div className="absolute w-16 h-16 rounded-full bg-[#00b4d8]/25 border-2 border-[#90e0ef] animate-aqua-halo" />
 
             {/* Vertical holographic projection beacon */}
-            <div className="absolute bottom-8 w-1 h-14 bg-gradient-to-t from-cyan-400 via-cyan-300/70 to-transparent animate-beacon filter drop-shadow-[0_0_8px_#22d3ee]" />
+            <div className="absolute bottom-8 w-1 h-14 bg-gradient-to-t from-[#00b4d8] via-[#48cae4]/70 to-transparent animate-beacon filter drop-shadow-[0_0_8px_#48cae4]" />
 
             {/* Top Substation Identification Pin */}
-            <div className="absolute -top-14 whitespace-nowrap px-3 py-1 rounded-lg bg-[#081022]/95 border border-cyan-400/80 shadow-[0_0_20px_rgba(6,182,212,0.4)] backdrop-blur-md flex items-center gap-1.5 z-50">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-              <span className="text-[11px] font-black tracking-tight text-cyan-200">
+            <div className="absolute -top-14 whitespace-nowrap px-3 py-1 rounded-lg bg-[#03045e]/95 border border-[#48cae4]/80 shadow-[0_0_20px_rgba(0,180,216,0.45)] backdrop-blur-md flex items-center gap-1.5 z-50">
+              <span className="w-2 h-2 rounded-full bg-[#48cae4] animate-ping" />
+              <span className="text-[11px] font-black tracking-tight text-[#caf0f8]">
                 {node.name}
               </span>
               <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${statusConfig.badgeBg}`}>
@@ -89,8 +89,8 @@ export default function SubstationIsometricNode({
 
         {/* Hover Tooltip (When Not Selected) */}
         {!isSelected && (
-          <div className="absolute -top-9 opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-950/90 border border-slate-700 text-[10px] font-medium text-slate-200 shadow-xl z-50">
-            <span className="font-bold text-white">{node.name}</span> • <span className="font-mono text-cyan-400">{node.load_pct}% Load</span>
+          <div className="absolute -top-9 opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none whitespace-nowrap px-2.5 py-1 rounded-md bg-[#03045e]/95 border border-[#0077b6] text-[10px] font-medium text-[#caf0f8] shadow-xl z-50">
+            <span className="font-bold text-white">{node.name}</span> • <span className="font-mono text-[#48cae4]">{node.load_pct}% Load</span>
           </div>
         )}
 
@@ -103,7 +103,7 @@ export default function SubstationIsometricNode({
           }`}
           style={{
             boxShadow: isSelected
-              ? `0 0 25px 4px #06b6d4, inset 0 0 15px ${statusConfig.hex}`
+              ? `0 0 25px 4px #00b4d8, inset 0 0 15px ${statusConfig.hex}`
               : `0 0 12px 1px ${statusConfig.glow}`
           }}
         >

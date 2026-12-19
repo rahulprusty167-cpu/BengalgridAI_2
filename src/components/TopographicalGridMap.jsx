@@ -25,10 +25,12 @@ export default function TopographicalGridMap({
   selectedSubstationId,
   onSelectSubstation,
   onStageDR,
-  onInspect3D
+  onInspect3D,
+  isDark = false
 }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
+  const tileLayerRef = useRef(null);
   const markersRef = useRef({});
   const [filterStatus, setFilterStatus] = useState('ALL'); // 'ALL' | 'CRITICAL' | 'ELEVATED' | 'NORMAL'
 
@@ -68,8 +70,12 @@ export default function TopographicalGridMap({
       attributionControl: false
     });
 
-    // CartoDB Positron: crisp, minimal, high-contrast light enterprise tiles
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    // CartoDB Voyager (light) or Dark Matter (dark)
+    const tileUrl = isDark
+      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+    tileLayerRef.current = L.tileLayer(tileUrl, {
       subdomains: 'abcd',
       maxZoom: 19
     }).addTo(map);
@@ -82,8 +88,19 @@ export default function TopographicalGridMap({
     return () => {
       map.remove();
       mapInstanceRef.current = null;
+      tileLayerRef.current = null;
     };
   }, []);
+
+  // Swap CartoDB tile layer dynamically when dark mode toggles
+  useEffect(() => {
+    const tileLayer = tileLayerRef.current;
+    if (!tileLayer) return;
+    const nextUrl = isDark
+      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+    tileLayer.setUrl(nextUrl);
+  }, [isDark]);
 
   // Update Markers when visibleNodes or selectedSubstationId changes
   useEffect(() => {
@@ -105,7 +122,7 @@ export default function TopographicalGridMap({
       
       const pinSize = isSelected ? 26 : 18;
       const borderWidth = isSelected ? 3 : 2;
-      const borderColor = isSelected ? '#2563eb' : '#ffffff';
+      const borderColor = isSelected ? (isDark ? '#48cae4' : '#03045e') : '#ffffff';
 
       // Professional flat marker pin
       const icon = L.divIcon({
@@ -138,10 +155,14 @@ export default function TopographicalGridMap({
       const loadPct = node.load_pct || (node.telemetry && node.telemetry.load_percentage) || '—';
       const oilTemp = node.oil_temp_c || (node.telemetry && node.telemetry.transformer_oil_temp_c) || '—';
 
+      const titleTextColor = isDark ? '#caf0f8' : '#03045e';
+      const subTextColor = isDark ? '#90e0ef' : '#023e8a';
+      const dividerColor = isDark ? '#0077b6' : '#f1f5f9';
+
       const tooltipContent = `
         <div style="padding: 10px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 220px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; gap: 8px;">
-            <span style="font-size: 13px; font-weight: 700; color: #0f172a;">${node.name}</span>
+            <span style="font-size: 13px; font-weight: 700; color: ${titleTextColor};">${node.name}</span>
             <span style="
               font-size: 10px;
               font-weight: 700;
@@ -153,25 +174,25 @@ export default function TopographicalGridMap({
               border: 1px solid rgba(0,0,0,0.06);
             ">${node.status}</span>
           </div>
-          <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+          <div style="font-size: 11px; color: ${subTextColor}; margin-bottom: 8px;">
             ${node.area} • Pincode ${node.pincode} • ${node.operator}
           </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 1px solid #f1f5f9; padding-top: 8px; font-size: 11px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 1px solid ${dividerColor}; padding-top: 8px; font-size: 11px;">
             <div>
-              <span style="color: #64748b; display: block; font-size: 10px; text-transform: uppercase;">Voltage:</span>
-              <strong style="color: #0f172a; font-weight: 600;">${node.voltage_kv} kV</strong>
+              <span style="color: ${subTextColor}; display: block; font-size: 10px; text-transform: uppercase;">Voltage:</span>
+              <strong style="color: ${titleTextColor}; font-weight: 600;">${node.voltage_kv} kV</strong>
             </div>
             <div>
-              <span style="color: #64748b; display: block; font-size: 10px; text-transform: uppercase;">Active Load:</span>
-              <strong style="color: #0f172a; font-weight: 600;">${activeMw} MW</strong>
+              <span style="color: ${subTextColor}; display: block; font-size: 10px; text-transform: uppercase;">Active Load:</span>
+              <strong style="color: ${titleTextColor}; font-weight: 600;">${activeMw} MW</strong>
             </div>
             <div>
-              <span style="color: #64748b; display: block; font-size: 10px; text-transform: uppercase;">Load Ratio:</span>
-              <strong style="color: ${statusTextColor}; font-weight: 700;">${loadPct}%</strong>
+              <span style="color: ${subTextColor}; display: block; font-size: 10px; text-transform: uppercase;">Load Ratio:</span>
+              <strong style="color: ${isDark ? '#48cae4' : statusTextColor}; font-weight: 700;">${loadPct}%</strong>
             </div>
             <div>
-              <span style="color: #64748b; display: block; font-size: 10px; text-transform: uppercase;">Oil Temp:</span>
-              <strong style="color: #0f172a; font-weight: 600;">${oilTemp}°C</strong>
+              <span style="color: ${subTextColor}; display: block; font-size: 10px; text-transform: uppercase;">Oil Temp:</span>
+              <strong style="color: ${titleTextColor}; font-weight: 600;">${oilTemp}°C</strong>
             </div>
           </div>
         </div>
@@ -190,7 +211,7 @@ export default function TopographicalGridMap({
 
       markersRef.current[node.id] = marker;
     });
-  }, [visibleNodes, selectedSubstationId, onSelectSubstation]);
+  }, [visibleNodes, selectedSubstationId, onSelectSubstation, isDark]);
 
   // Pan to selected node when selection changes externally
   const handleRecenter = (lat, lon) => {
@@ -206,18 +227,18 @@ export default function TopographicalGridMap({
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-card overflow-hidden">
+    <div className="bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/50 rounded-xl shadow-card overflow-hidden">
       {/* Map Header Toolbar */}
-      <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+      <div className="p-4 border-b border-[#90e0ef] dark:border-[#0077b6]/50 bg-[#caf0f8]/30 dark:bg-[#020b33] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 border border-blue-100">
+          <div className="p-1.5 rounded-lg bg-[#caf0f8] dark:bg-[#023e8a] text-[#0077b6] dark:text-[#48cae4] border border-[#90e0ef] dark:border-[#0077b6]">
             <MapPin className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+            <h3 className="text-sm font-bold text-[#03045e] dark:text-white tracking-tight">
               Geospatial Grid Infrastructure Map
             </h3>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-[#023e8a]/80 dark:text-[#90e0ef]">
               Khardaha, Barrackpore, Salt Lake & Kolkata SCADA Nodes • Interactive 2D View
             </span>
           </div>
@@ -225,13 +246,13 @@ export default function TopographicalGridMap({
 
         {/* Status Filters & Reset Toolbar */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-white p-1 rounded-lg border border-slate-200 shadow-sm text-xs">
+          <div className="flex items-center bg-white dark:bg-[#041247] p-1 rounded-lg border border-[#90e0ef] dark:border-[#0077b6]/60 shadow-sm text-xs">
             <button
               onClick={() => setFilterStatus('ALL')}
               className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
                 filterStatus === 'ALL'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#03045e] dark:bg-[#00b4d8] text-white dark:text-[#03045e]'
+                  : 'text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
               }`}
             >
               All ({counts.all})
@@ -240,8 +261,8 @@ export default function TopographicalGridMap({
               onClick={() => setFilterStatus('NORMAL')}
               className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 ${
                 filterStatus === 'NORMAL'
-                  ? 'bg-emerald-800 text-white'
-                  : 'text-emerald-800 hover:bg-emerald-50'
+                  ? 'bg-emerald-800 dark:bg-emerald-600 text-white'
+                  : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -251,8 +272,8 @@ export default function TopographicalGridMap({
               onClick={() => setFilterStatus('ELEVATED')}
               className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 ${
                 filterStatus === 'ELEVATED'
-                  ? 'bg-amber-800 text-white'
-                  : 'text-amber-800 hover:bg-amber-50'
+                  ? 'bg-amber-800 dark:bg-amber-600 text-white'
+                  : 'text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
@@ -262,8 +283,8 @@ export default function TopographicalGridMap({
               onClick={() => setFilterStatus('CRITICAL')}
               className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 ${
                 filterStatus === 'CRITICAL'
-                  ? 'bg-rose-700 text-white'
-                  : 'text-rose-700 hover:bg-rose-50'
+                  ? 'bg-rose-700 dark:bg-rose-600 text-white'
+                  : 'text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
@@ -274,10 +295,10 @@ export default function TopographicalGridMap({
           <button
             onClick={handleResetView}
             aria-label="Reset map bounds to default Kolkata view"
-            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 shadow-sm transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60 hover:bg-[#caf0f8]/50 dark:hover:bg-[#023e8a] text-[#03045e] dark:text-[#caf0f8] text-xs font-medium flex items-center gap-1.5 shadow-sm transition-colors"
             title="Reset Map Bounds"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#0077b6] dark:text-[#48cae4]" />
             <span>Reset View</span>
           </button>
         </div>
@@ -289,43 +310,43 @@ export default function TopographicalGridMap({
 
         {/* Selected Substation Quick Info Overlay Card */}
         {selectedNode && (
-          <div className="absolute bottom-4 left-4 z-[500] max-w-sm bg-white/95 backdrop-blur-md border border-slate-200 rounded-xl p-3.5 shadow-dropdown pointer-events-auto">
+          <div className="absolute bottom-4 left-4 z-[500] max-w-sm bg-white/95 dark:bg-[#03045e]/95 backdrop-blur-md border border-[#90e0ef] dark:border-[#0077b6] rounded-xl p-3.5 shadow-dropdown pointer-events-auto">
             <div className="flex items-start justify-between gap-3 mb-2">
               <div>
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">
+                <span className="text-[10px] font-bold text-[#0077b6] dark:text-[#48cae4] uppercase tracking-wider block">
                   Active Selection
                 </span>
-                <h4 className="text-sm font-bold text-slate-900">
+                <h4 className="text-sm font-bold text-[#03045e] dark:text-white">
                   {selectedNode.name}
                 </h4>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#023e8a]/80 dark:text-[#90e0ef]">
                   {selectedNode.area} • Pincode {selectedNode.pincode}
                 </p>
               </div>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
-                selectedNode.status === 'CRITICAL' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
-                selectedNode.status === 'ELEVATED' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
-                'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                selectedNode.status === 'CRITICAL' ? 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-500/40' :
+                selectedNode.status === 'ELEVATED' ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-200 border border-amber-200 dark:border-amber-500/40' :
+                'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/40'
               }`}>
                 {selectedNode.status}
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
-              <div className="bg-slate-50 p-1.5 rounded-lg border border-slate-100">
-                <span className="text-[10px] text-slate-500 block">Voltage</span>
-                <span className="font-bold text-slate-900">{selectedNode.voltage_kv} kV</span>
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-[#0077b6]/40 text-center text-xs">
+              <div className="bg-slate-50 dark:bg-[#023e8a]/50 p-1.5 rounded-lg border border-slate-100 dark:border-[#0077b6]/40">
+                <span className="text-[10px] text-slate-500 dark:text-[#90e0ef] block">Voltage</span>
+                <span className="font-bold text-slate-900 dark:text-white">{selectedNode.voltage_kv} kV</span>
               </div>
-              <div className="bg-slate-50 p-1.5 rounded-lg border border-slate-100">
-                <span className="text-[10px] text-slate-500 block">Capacity</span>
-                <span className="font-bold text-slate-900">{selectedNode.capacity_mva} MVA</span>
+              <div className="bg-slate-50 dark:bg-[#023e8a]/50 p-1.5 rounded-lg border border-slate-100 dark:border-[#0077b6]/40">
+                <span className="text-[10px] text-slate-500 dark:text-[#90e0ef] block">Capacity</span>
+                <span className="font-bold text-slate-900 dark:text-white">{selectedNode.capacity_mva} MVA</span>
               </div>
-              <div className="bg-slate-50 p-1.5 rounded-lg border border-slate-100">
-                <span className="text-[10px] text-slate-500 block">Load Ratio</span>
+              <div className="bg-slate-50 dark:bg-[#023e8a]/50 p-1.5 rounded-lg border border-slate-100 dark:border-[#0077b6]/40">
+                <span className="text-[10px] text-slate-500 dark:text-[#90e0ef] block">Load Ratio</span>
                 <span className={`font-bold ${
-                  selectedNode.status === 'CRITICAL' ? 'text-rose-600' :
-                  selectedNode.status === 'ELEVATED' ? 'text-amber-800' :
-                  'text-emerald-800'
+                  selectedNode.status === 'CRITICAL' ? 'text-rose-600 dark:text-rose-300' :
+                  selectedNode.status === 'ELEVATED' ? 'text-amber-800 dark:text-amber-300' :
+                  'text-emerald-800 dark:text-emerald-300'
                 }`}>
                   {selectedNode.load_pct || (selectedNode.telemetry && selectedNode.telemetry.load_percentage)}%
                 </span>
@@ -336,16 +357,16 @@ export default function TopographicalGridMap({
               {onInspect3D && (
                 <button
                   onClick={() => onInspect3D(selectedNode)}
-                  className="flex-1 py-1.5 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-slate-700 shadow-sm"
+                  className="flex-1 py-1.5 px-3 rounded-lg bg-[#03045e] dark:bg-[#023e8a] hover:bg-[#023e8a] dark:hover:bg-[#0077b6] text-[#90e0ef] dark:text-[#caf0f8] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-[#0077b6] shadow-sm"
                 >
-                  <Box className="w-3.5 h-3.5 text-cyan-400" />
+                  <Box className="w-3.5 h-3.5 text-[#48cae4]" />
                   <span>Inspect 3D Twin</span>
                 </button>
               )}
               {onStageDR && (
                 <button
                   onClick={() => onStageDR(selectedNode)}
-                  className="flex-1 py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                  className="flex-1 py-1.5 px-3 rounded-lg bg-[#0077b6] dark:bg-[#00b4d8] hover:bg-[#023e8a] dark:hover:bg-[#48cae4] text-white dark:text-[#03045e] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
                 >
                   <Zap className="w-3.5 h-3.5" />
                   <span>Stage DR</span>
@@ -356,21 +377,21 @@ export default function TopographicalGridMap({
         )}
 
         {/* Legend Overlay Card */}
-        <div className="absolute top-4 right-4 z-[500] bg-white/95 backdrop-blur-md border border-slate-200 rounded-lg p-2.5 shadow-dropdown text-xs pointer-events-auto">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+        <div className="absolute top-4 right-4 z-[500] bg-white/95 dark:bg-[#03045e]/95 backdrop-blur-md border border-[#90e0ef] dark:border-[#0077b6] rounded-lg p-2.5 shadow-dropdown text-xs pointer-events-auto">
+          <span className="text-[10px] font-bold text-slate-400 dark:text-[#90e0ef] uppercase tracking-wider block mb-1.5">
             Status Legend
           </span>
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-slate-700">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-emerald-100" />
+            <div className="flex items-center gap-2 text-slate-700 dark:text-[#caf0f8]">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-emerald-100 dark:ring-emerald-500/30" />
               <span>Normal (&lt;70% load)</span>
             </div>
-            <div className="flex items-center gap-2 text-slate-700">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-600 ring-2 ring-amber-100" />
+            <div className="flex items-center gap-2 text-slate-700 dark:text-[#caf0f8]">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-600 ring-2 ring-amber-100 dark:ring-amber-500/30" />
               <span>Elevated (70–85%)</span>
             </div>
-            <div className="flex items-center gap-2 text-slate-700">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-100" />
+            <div className="flex items-center gap-2 text-slate-700 dark:text-[#caf0f8]">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-100 dark:ring-rose-500/30" />
               <span>Critical (&gt;85% load)</span>
             </div>
           </div>

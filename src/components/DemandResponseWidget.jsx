@@ -46,23 +46,23 @@ export default function DemandResponseWidget({ pincode, areaName }) {
   };
 
   return (
-    <div className="p-5 rounded-xl bg-white border border-slate-200 shadow-card flex flex-col justify-between">
+    <div className="p-5 rounded-xl bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-card flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100">
+            <div className="p-1.5 rounded-lg bg-[#caf0f8] dark:bg-[#023e8a] text-[#0077b6] dark:text-[#48cae4] border border-[#90e0ef] dark:border-[#0077b6]">
               <IndianRupee className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-bold tracking-tight text-slate-900">
+            <h3 className="text-base font-bold tracking-tight text-[#03045e] dark:text-white">
               Voluntary Demand Response Relief
             </h3>
           </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase font-semibold">
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#caf0f8]/70 dark:bg-[#023e8a] text-[#023e8a] dark:text-[#90e0ef] border border-[#90e0ef] dark:border-[#0077b6] uppercase font-semibold">
             Utility Micro-Rebate
           </span>
         </div>
 
-        <p className="text-xs text-slate-500 mb-3">
+        <p className="text-xs text-[#023e8a]/80 dark:text-[#90e0ef] mb-3">
           Simulated Peak Demand Management (Demo): Voluntarily defer high-draw cooling between 18:00–20:00 to earn simulated bill credits.
         </p>
 
@@ -73,8 +73,8 @@ export default function DemandResponseWidget({ pincode, areaName }) {
               key={tier.id}
               className={`block p-3 rounded-lg border transition-colors cursor-pointer ${
                 selectedTier === tier.id 
-                  ? 'border-blue-500 bg-blue-50/40 shadow-sm' 
-                  : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50'
+                  ? 'border-[#0077b6] dark:border-[#00b4d8] bg-[#caf0f8]/45 dark:bg-[#023e8a]/70 shadow-sm' 
+                  : 'border-[#90e0ef]/70 dark:border-[#0077b6]/40 bg-[#caf0f8]/15 dark:bg-[#020b33]/70 hover:bg-[#caf0f8]/30 dark:hover:bg-[#023e8a]/40'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -85,17 +85,17 @@ export default function DemandResponseWidget({ pincode, areaName }) {
                     value={tier.id}
                     checked={selectedTier === tier.id}
                     onChange={() => setSelectedTier(tier.id)}
-                    className="text-blue-600 focus:ring-blue-500 h-3.5 w-3.5 border-slate-300"
+                    className="text-[#0077b6] dark:text-[#00b4d8] focus:ring-[#00b4d8] h-3.5 w-3.5 border-[#90e0ef] dark:border-[#0077b6]"
                   />
-                  <span className="text-xs font-bold text-slate-900">
+                  <span className="text-xs font-bold text-[#03045e] dark:text-white">
                     {tier.title}
                   </span>
                 </div>
-                <span className="text-xs font-mono font-bold text-emerald-700">
+                <span className="text-xs font-mono font-bold text-[#0077b6] dark:text-[#48cae4]">
                   ~{tier.kwSaved} kW
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 mt-1 pl-5.5 leading-relaxed">
+              <p className="text-[11px] text-[#023e8a]/80 dark:text-[#ade8f4]/85 mt-1 pl-5.5 leading-relaxed">
                 {tier.description}
               </p>
             </label>
@@ -105,7 +105,7 @@ export default function DemandResponseWidget({ pincode, areaName }) {
         {/* Opt-In Form */}
         <form onSubmit={handleOptIn} className="space-y-3">
           <div>
-            <label className="text-xs uppercase tracking-wider font-semibold text-slate-600 block mb-1">
+            <label className="text-xs uppercase tracking-wider font-semibold text-[#023e8a] dark:text-[#90e0ef] block mb-1">
               Registered Mobile for Automated SMS Credit:
             </label>
             <input
@@ -113,16 +113,16 @@ export default function DemandResponseWidget({ pincode, areaName }) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98301 44520"
-              className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#020b33] border border-[#90e0ef] dark:border-[#0077b6]/70 text-xs font-mono text-[#03045e] dark:text-[#caf0f8] placeholder:text-[#0096c7]/60 focus:outline-none focus:ring-2 focus:ring-[#00b4d8] focus:border-[#0077b6] dark:focus:border-[#48cae4] transition-all"
             />
-            <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+            <p className="text-[11px] text-[#023e8a]/75 dark:text-[#90e0ef]/80 mt-1.5 leading-relaxed">
               By submitting, you agree this is a demo — no real SMS will be sent and your number is not stored.
             </p>
           </div>
 
           <button
             type="submit"
-            className="w-full py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors shadow-sm active:scale-[0.99]"
+            className="w-full py-2.5 px-4 rounded-lg bg-[#0077b6] hover:bg-[#023e8a] dark:bg-[#00b4d8] dark:hover:bg-[#48cae4] text-white dark:text-[#03045e] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors shadow-sm active:scale-[0.99]"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Confirm Enrollment & Trigger SMS</span>
@@ -132,16 +132,16 @@ export default function DemandResponseWidget({ pincode, areaName }) {
 
       {/* Simulated Utility Dispatch Message */}
       {enrolled && smsData && (
-        <div className="mt-4 p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 font-mono shadow-sm">
-          <div className="flex items-center justify-between text-[11px] text-slate-500 mb-2 pb-1.5 border-b border-slate-200 font-sans">
-            <span className="flex items-center gap-1 font-bold text-slate-800">
-              <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
+        <div className="mt-4 p-3.5 rounded-lg bg-[#caf0f8]/35 dark:bg-[#023e8a]/50 border border-[#90e0ef] dark:border-[#00b4d8]/50 text-xs text-[#03045e] dark:text-[#caf0f8] font-mono shadow-sm">
+          <div className="flex items-center justify-between text-[11px] text-[#023e8a] dark:text-[#90e0ef] mb-2 pb-1.5 border-b border-[#90e0ef] dark:border-[#0077b6]/60 font-sans">
+            <span className="flex items-center gap-1 font-bold text-[#03045e] dark:text-white">
+              <MessageSquare className="w-3.5 h-3.5 text-[#0077b6] dark:text-[#48cae4]" />
               [DEMO] Grid Relief Program Notification
             </span>
             <span>{smsData.time}</span>
           </div>
-          <p className="text-xs text-slate-700 leading-relaxed font-sans">
-            Thank you. Your voluntary participation for Pincode {pincode} ({areaName}) is confirmed. Please maintain ~{smsData.kwSaved} kW curtailment between 18:00–20:00. A bill rebate credit of <strong className="text-emerald-700 font-semibold">₹{smsData.rebate}</strong> has been logged to your consumer ID (simulated, not a real transaction).
+          <p className="text-xs text-[#03045e]/90 dark:text-[#caf0f8] leading-relaxed font-sans">
+            Thank you. Your voluntary participation for Pincode {pincode} ({areaName}) is confirmed. Please maintain ~{smsData.kwSaved} kW curtailment between 18:00–20:00. A bill rebate credit of <strong className="text-emerald-700 dark:text-emerald-300 font-semibold">₹{smsData.rebate}</strong> has been logged to your consumer ID (simulated, not a real transaction).
           </p>
         </div>
       )}

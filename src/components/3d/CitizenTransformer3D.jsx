@@ -51,7 +51,7 @@ export default function CitizenTransformer3D({
     // 1. Scene
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    scene.background = new THREE.Color(0x0a101f);
+    scene.background = new THREE.Color(0x03045e);
 
     // 2. Camera
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
@@ -70,7 +70,7 @@ export default function CitizenTransformer3D({
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0x38bdf8, 1.6);
+    const keyLight = new THREE.DirectionalLight(0x48cae4, 1.6);
     keyLight.position.set(10, 15, 12);
     scene.add(keyLight);
 
@@ -240,36 +240,36 @@ export default function CitizenTransformer3D({
   }, [scanMode, status, isCritical, isElevated]);
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-card overflow-hidden transition-all duration-300">
+    <div className="rounded-2xl border border-[#90e0ef] dark:border-[#0077b6]/50 bg-white dark:bg-[#041247] shadow-card overflow-hidden transition-all duration-300">
       {/* Card Header Bar */}
-      <div className="p-4 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-blue-50/40 flex flex-wrap items-center justify-between gap-3">
+      <div className="p-4 border-b border-[#90e0ef]/70 dark:border-[#0077b6]/40 bg-gradient-to-r from-[#caf0f8]/50 via-white to-[#ade8f4]/40 dark:from-[#03045e] dark:via-[#041247] dark:to-[#023e8a]/60 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-blue-600 text-white shadow-sm">
+          <div className="p-2 rounded-xl bg-[#0077b6] text-white shadow-sm">
             <Zap className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+              <h3 className="text-sm font-bold text-[#03045e] dark:text-white tracking-tight">
                 Neighborhood Distribution Transformer 3D Twin
               </h3>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold border border-blue-200">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#caf0f8] dark:bg-[#023e8a] text-[#023e8a] dark:text-[#90e0ef] font-bold border border-[#90e0ef] dark:border-[#0077b6]">
                 Pincode {pincode}
               </span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#023e8a]/80 dark:text-[#90e0ef]">
               {areaName} Feeder Unit • Live Physical Asset Health & Heat Dissipation
             </p>
           </div>
         </div>
 
         {/* View Mode Toggle: Thermal IR vs Physical */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+        <div className="flex items-center gap-1 bg-[#caf0f8]/50 dark:bg-[#020b33] p-1 rounded-xl border border-[#90e0ef] dark:border-[#0077b6]/60 text-xs font-semibold">
           <button
             onClick={() => setScanMode('thermal')}
             className={`px-3 py-1 rounded-lg flex items-center gap-1.5 transition-all ${
               scanMode === 'thermal'
                 ? 'bg-gradient-to-r from-amber-500 to-rose-600 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
             }`}
           >
             <Thermometer className="w-3.5 h-3.5" />
@@ -279,8 +279,8 @@ export default function CitizenTransformer3D({
             onClick={() => setScanMode('physical')}
             className={`px-3 py-1 rounded-lg flex items-center gap-1.5 transition-all ${
               scanMode === 'physical'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#03045e] dark:bg-[#0077b6] text-white shadow-sm'
+                : 'text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
@@ -292,64 +292,64 @@ export default function CitizenTransformer3D({
       {/* Main Content Layout: 3D Canvas + Citizen Impact Explainer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
         {/* Left 3D Viewport Column (7 cols) */}
-        <div className="lg:col-span-7 relative h-72 lg:h-80 bg-[#080d1a] overflow-hidden">
+        <div className="lg:col-span-7 relative h-72 lg:h-80 bg-[#03045e] overflow-hidden">
           <div ref={mountRef} className="w-full h-full cursor-crosshair" />
 
           {/* Floating Status Badge on 3D View */}
-          <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-950/80 backdrop-blur-md border border-slate-800 text-[11px] font-mono">
+          <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#03045e]/85 backdrop-blur-md border border-[#0077b6]/70 text-[11px] font-mono">
             <span className={`w-2 h-2 rounded-full ${
               isCritical ? 'bg-rose-500 animate-ping' : isElevated ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
             }`} />
             <span className="font-bold text-white">Core Oil: {oilTemp}°C</span>
-            <span className="text-slate-400">(+{tempRise}°C rise)</span>
+            <span className="text-[#90e0ef]">(+{tempRise}°C rise)</span>
           </div>
 
           {/* Interactive Mouse Hint */}
-          <div className="absolute bottom-3 right-3 z-10 text-[10px] font-mono text-slate-400 bg-slate-950/70 backdrop-blur-md px-2 py-0.5 rounded border border-slate-800">
+          <div className="absolute bottom-3 right-3 z-10 text-[10px] font-mono text-[#ade8f4] bg-[#03045e]/80 backdrop-blur-md px-2 py-0.5 rounded border border-[#0077b6]/60">
             Hover mouse to tilt & inspect
           </div>
         </div>
 
         {/* Right Explainer Column (5 cols) */}
-        <div className="lg:col-span-5 p-5 flex flex-col justify-between bg-slate-50/60 border-t lg:border-t-0 lg:border-l border-slate-100">
+        <div className="lg:col-span-5 p-5 flex flex-col justify-between bg-[#caf0f8]/25 dark:bg-[#020b33]/70 border-t lg:border-t-0 lg:border-l border-[#90e0ef]/70 dark:border-[#0077b6]/40">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-slate-500">
+              <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-[#023e8a]/80 dark:text-[#90e0ef]">
                 Asset Health Summary
               </span>
               <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                isCritical ? 'bg-rose-100 text-rose-800 border border-rose-200' :
-                isElevated ? 'bg-amber-100 text-amber-800 border border-amber-200' :
-                'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                isCritical ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-500/40' :
+                isElevated ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-500/40' :
+                'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/40'
               }`}>
                 {status}
               </span>
             </div>
 
-            <h4 className="text-sm font-bold text-slate-900 mb-1.5">
+            <h4 className="text-sm font-bold text-[#03045e] dark:text-white mb-1.5">
               Why Does My Transformer Heat Up?
             </h4>
-            <p className="text-xs text-slate-600 leading-relaxed mb-4">
-              During high humidity and heat index, air conditioner compressors run continuously. When hundreds of homes in <strong className="text-slate-800">{areaName}</strong> turn on ACs simultaneously, the step-down coils reach peak thermal capacity.
+            <p className="text-xs text-[#023e8a]/85 dark:text-[#ade8f4]/90 leading-relaxed mb-4">
+              During high humidity and heat index, air conditioner compressors run continuously. When hundreds of homes in <strong className="text-[#03045e] dark:text-white">{areaName}</strong> turn on ACs simultaneously, the step-down coils reach peak thermal capacity.
             </p>
 
             {/* Quick Metrics Bar */}
             <div className="grid grid-cols-2 gap-2 mb-4 text-xs font-mono">
-              <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                <span className="text-[10px] font-sans text-slate-500 block mb-0.5">Feeder Loading</span>
-                <span className="font-bold text-blue-600 text-sm">{loadPct}%</span>
+              <div className="p-2.5 rounded-xl bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60">
+                <span className="text-[10px] font-sans text-[#023e8a]/75 dark:text-[#90e0ef] block mb-0.5">Feeder Loading</span>
+                <span className="font-bold text-[#0077b6] dark:text-[#48cae4] text-sm">{loadPct}%</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                <span className="text-[10px] font-sans text-slate-500 block mb-0.5">Heat Index Impact</span>
-                <span className="font-bold text-amber-600 text-sm">+{tempRise}°C Temp Rise</span>
+              <div className="p-2.5 rounded-xl bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60">
+                <span className="text-[10px] font-sans text-[#023e8a]/75 dark:text-[#90e0ef] block mb-0.5">Heat Index Impact</span>
+                <span className="font-bold text-amber-600 dark:text-amber-300 text-sm">+{tempRise}°C Temp Rise</span>
               </div>
             </div>
           </div>
 
           {/* Actionable Citizen Takeaway */}
-          <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-100 flex items-start gap-2.5">
-            <Snowflake className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-            <div className="text-[11px] text-blue-900 leading-snug">
+          <div className="p-3 rounded-xl bg-[#caf0f8]/70 dark:bg-[#023e8a]/60 border border-[#90e0ef] dark:border-[#00b4d8]/50 flex items-start gap-2.5">
+            <Snowflake className="w-4 h-4 text-[#0077b6] dark:text-[#48cae4] flex-shrink-0 mt-0.5" />
+            <div className="text-[11px] text-[#03045e] dark:text-[#caf0f8] leading-snug">
               <strong>Tip to Protect Your Local Grid:</strong> Setting your AC to <strong>25°C or 26°C</strong> lowers neighborhood transformer coil stress by ~28% without sacrificing comfort.
             </div>
           </div>

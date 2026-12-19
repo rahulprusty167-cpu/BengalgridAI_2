@@ -80,8 +80,8 @@ export default function Substation3DScene({
     // 1. Scene
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    scene.background = new THREE.Color(viewMode === 'emf' ? 0x050a18 : 0x0b1120);
-    scene.fog = new THREE.FogExp2(viewMode === 'emf' ? 0x050a18 : 0x0b1120, 0.015);
+    scene.background = new THREE.Color(viewMode === 'emf' ? 0x03045e : 0x021b4d);
+    scene.fog = new THREE.FogExp2(viewMode === 'emf' ? 0x03045e : 0x021b4d, 0.015);
 
     // 2. Camera
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
@@ -716,7 +716,7 @@ export default function Substation3DScene({
   };
 
   return (
-    <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#080d1a] shadow-2xl group select-none">
+    <div className="relative rounded-2xl overflow-hidden border border-[#0077b6] bg-[#03045e] shadow-2xl group select-none">
       {/* 3D WebGL Canvas Container */}
       <div 
         ref={mountRef} 
@@ -727,7 +727,7 @@ export default function Substation3DScene({
       {/* Top Floating Controls Bar */}
       <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none flex-wrap gap-2">
         {/* Substation Title & Status Badge */}
-        <div className="flex items-center gap-2 pointer-events-auto bg-slate-950/85 backdrop-blur-md p-1.5 px-3 rounded-xl border border-slate-800/80 shadow-lg">
+        <div className="flex items-center gap-2 pointer-events-auto bg-[#03045e]/85 backdrop-blur-md p-1.5 px-3 rounded-xl border border-[#0077b6]/70 shadow-lg">
           <div className="flex items-center gap-1.5">
             <span className={`w-2.5 h-2.5 rounded-full ${
               status === 'CRITICAL' ? 'bg-rose-500 animate-ping' :
@@ -738,22 +738,22 @@ export default function Substation3DScene({
               {substation?.name || 'Substation Yard Twin'}
             </span>
           </div>
-          <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950/70 px-1.5 py-0.5 rounded border border-cyan-500/30">
+          <span className="text-[10px] font-mono text-[#90e0ef] bg-[#023e8a]/90 px-1.5 py-0.5 rounded border border-[#00b4d8]/50">
             {voltageKv} kV
           </span>
-          <span className="text-[10px] font-mono text-slate-400">
+          <span className="text-[10px] font-mono text-[#ade8f4]">
             {activeMw} MW ({loadPct}%)
           </span>
         </div>
 
         {/* View Mode Switcher: Physical | Thermal IR | EMF */}
-        <div className="flex items-center gap-1 bg-slate-950/85 backdrop-blur-md p-1 rounded-xl border border-slate-800/80 shadow-lg pointer-events-auto">
+        <div className="flex items-center gap-1 bg-[#03045e]/85 backdrop-blur-md p-1 rounded-xl border border-[#0077b6]/70 shadow-lg pointer-events-auto">
           <button
             onClick={() => setViewMode('physical')}
             className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
               viewMode === 'physical'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#0077b6] text-white shadow-sm'
+                : 'text-[#90e0ef] hover:text-white'
             }`}
             title="Physical Architectural Material View"
           >
@@ -766,7 +766,7 @@ export default function Substation3DScene({
             className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
               viewMode === 'thermal'
                 ? 'bg-gradient-to-r from-amber-600 to-rose-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                : 'text-[#90e0ef] hover:text-white'
             }`}
             title="Thermal Infrared False-Color Hotspot Heatmap"
           >
@@ -778,8 +778,8 @@ export default function Substation3DScene({
             onClick={() => setViewMode('emf')}
             className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
               viewMode === 'emf'
-                ? 'bg-cyan-500/30 text-cyan-300 border border-cyan-500/50 shadow-[0_0_12px_rgba(6,182,212,0.4)]'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#00b4d8]/30 text-[#caf0f8] border border-[#48cae4]/60 shadow-[0_0_12px_rgba(0,180,216,0.4)]'
+                : 'text-[#90e0ef] hover:text-white'
             }`}
             title="Electromagnetic Field & Current Particle Flow"
           >
@@ -796,8 +796,8 @@ export default function Substation3DScene({
           aria-label={autoRotate ? 'Pause 3D Auto-Rotation' : 'Resume 3D Auto-Rotation'}
           className={`p-2 rounded-xl backdrop-blur-md border text-xs font-medium transition-all ${
             autoRotate 
-              ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 shadow-sm' 
-              : 'bg-slate-950/80 text-slate-400 border-slate-800 hover:text-white'
+              ? 'bg-[#00b4d8]/25 text-[#90e0ef] border-[#48cae4]/50 shadow-sm' 
+              : 'bg-[#03045e]/85 text-[#90e0ef] border-[#0077b6]/60 hover:text-white'
           }`}
           title={autoRotate ? 'Pause 3D Auto-Rotation' : 'Resume 3D Auto-Rotation'}
         >
@@ -807,7 +807,7 @@ export default function Substation3DScene({
         <button
           onClick={handleResetCamera}
           aria-label="Reset 3D Perspective Camera View"
-          className="p-2 rounded-xl bg-slate-950/80 hover:bg-slate-900 backdrop-blur-md border border-slate-800 text-slate-400 hover:text-white transition-all shadow-sm"
+          className="p-2 rounded-xl bg-[#03045e]/85 hover:bg-[#023e8a] backdrop-blur-md border border-[#0077b6]/60 text-[#90e0ef] hover:text-white transition-all shadow-sm"
           title="Reset 3D Perspective"
         >
           <Eye className="w-4 h-4" />
@@ -818,7 +818,7 @@ export default function Substation3DScene({
       <div className="absolute bottom-3 left-3 right-3 z-20 flex items-end justify-between pointer-events-none gap-3">
         {/* Thermal Bar in Thermal Mode */}
         {viewMode === 'thermal' && (
-          <div className="bg-slate-950/90 backdrop-blur-md p-3 rounded-xl border border-amber-500/40 shadow-2xl pointer-events-auto max-w-xs">
+          <div className="bg-[#03045e]/90 backdrop-blur-md p-3 rounded-xl border border-amber-500/40 shadow-2xl pointer-events-auto max-w-xs">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="font-bold text-amber-400 flex items-center gap-1">
                 <Flame className="w-3.5 h-3.5" />
@@ -827,7 +827,7 @@ export default function Substation3DScene({
               <span className="font-mono font-bold text-white">{oilTemp}°C</span>
             </div>
             <div className="w-full h-2 rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-600 mb-1.5" />
-            <div className="flex justify-between text-[9px] font-mono text-slate-400">
+            <div className="flex justify-between text-[9px] font-mono text-[#ade8f4]">
               <span>Cool (40°C)</span>
               <span>Nominal (65°C)</span>
               <span>Critical (85°C)</span>
@@ -837,10 +837,10 @@ export default function Substation3DScene({
 
         {/* Selected Component Inspection Overlay Card */}
         {selectedHotspot ? (
-          <div className="bg-slate-950/95 backdrop-blur-xl p-4 rounded-xl border border-cyan-500/50 shadow-[0_10px_35px_rgba(0,0,0,0.8),0_0_20px_rgba(6,182,212,0.2)] pointer-events-auto max-w-sm ml-auto animate-in fade-in slide-in-from-bottom-2">
+          <div className="bg-[#03045e]/95 backdrop-blur-xl p-4 rounded-xl border border-[#48cae4]/60 shadow-[0_10px_35px_rgba(3,4,94,0.8),0_0_20px_rgba(0,180,216,0.25)] pointer-events-auto max-w-sm ml-auto animate-in fade-in slide-in-from-bottom-2">
             <div className="flex items-start justify-between gap-3 mb-2">
               <div>
-                <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-cyan-400 block">
+                <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-[#48cae4] block">
                   3D Component Telemetry HUD
                 </span>
                 <h4 className="text-sm font-black text-white">
@@ -850,39 +850,39 @@ export default function Substation3DScene({
               <button
                 onClick={() => setSelectedHotspot(null)}
                 aria-label="Close Component Telemetry HUD"
-                className="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800"
+                className="text-[#90e0ef] hover:text-white text-xs font-bold px-1.5 py-0.5 rounded bg-[#023e8a] border border-[#0077b6]"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-[11px] text-slate-300 mb-3 leading-relaxed">
+            <p className="text-[11px] text-[#caf0f8] mb-3 leading-relaxed">
               {selectedHotspot.details}
             </p>
 
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-slate-800">
+            <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-[#0077b6]/60">
               {Object.entries(selectedHotspot)
                 .filter(([k]) => !['id', 'title', 'details'].includes(k))
                 .map(([key, val]) => (
-                  <div key={key} className="bg-slate-900/80 p-2 rounded-lg border border-slate-800/80">
-                    <span className="text-[9px] font-sans text-slate-400 uppercase block">
+                  <div key={key} className="bg-[#023e8a]/80 p-2 rounded-lg border border-[#0077b6]/70">
+                    <span className="text-[9px] font-sans text-[#90e0ef] uppercase block">
                       {key.replace(/([A-Z])/g, ' $1')}
                     </span>
-                    <span className="font-bold text-cyan-300">{val}</span>
+                    <span className="font-bold text-[#caf0f8]">{val}</span>
                   </div>
                 ))}
             </div>
           </div>
         ) : (
-          <div className="bg-slate-950/70 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-800 text-[11px] text-slate-400 pointer-events-none hidden sm:flex items-center gap-2">
-            <Info className="w-3.5 h-3.5 text-cyan-400" />
+          <div className="bg-[#03045e]/75 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#0077b6]/60 text-[11px] text-[#ade8f4] pointer-events-none hidden sm:flex items-center gap-2">
+            <Info className="w-3.5 h-3.5 text-[#48cae4]" />
             <span>Click any 3D asset (Transformer Core, Radiator, Bushing) for deep sensor diagnostics.</span>
           </div>
         )}
       </div>
 
       {/* Subtle Hint on Canvas Drag */}
-      <div className="absolute bottom-3 right-3 text-[10px] font-mono text-slate-500 pointer-events-none hidden md:block">
+      <div className="absolute bottom-3 right-3 text-[10px] font-mono text-[#90e0ef] pointer-events-none hidden md:block">
         Left-click: Rotate • Right-click: Pan • Scroll: Zoom
       </div>
     </div>

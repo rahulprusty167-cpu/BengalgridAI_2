@@ -9,7 +9,9 @@ import {
   Info,
   Radio,
   Sliders,
-  AlertTriangle
+  AlertTriangle,
+  Sun,
+  Moon
 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import StatusBanner from './components/StatusBanner';
@@ -29,17 +31,17 @@ function OperatorConsoleSkeleton() {
   return (
     <div className="space-y-6 animate-pulse">
       <div className="flex items-center justify-between pb-2">
-        <div className="h-8 bg-slate-200 rounded-xl w-72"></div>
-        <div className="h-8 bg-slate-200 rounded-xl w-36"></div>
+        <div className="h-8 bg-[#ade8f4]/70 dark:bg-[#023e8a]/60 rounded-xl w-72"></div>
+        <div className="h-8 bg-[#ade8f4]/70 dark:bg-[#023e8a]/60 rounded-xl w-36"></div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="h-28 bg-white rounded-xl border border-slate-200 shadow-sm"></div>
-        <div className="h-28 bg-white rounded-xl border border-slate-200 shadow-sm"></div>
-        <div className="h-28 bg-white rounded-xl border border-slate-200 shadow-sm"></div>
+        <div className="h-28 bg-white dark:bg-[#041247] rounded-xl border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-sm"></div>
+        <div className="h-28 bg-white dark:bg-[#041247] rounded-xl border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-sm"></div>
+        <div className="h-28 bg-white dark:bg-[#041247] rounded-xl border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-sm"></div>
       </div>
-      <div className="h-[520px] bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col items-center justify-center gap-3">
-        <div className="w-8 h-8 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin"></div>
-        <span className="text-xs font-medium text-slate-500 tracking-wide uppercase">Loading SCADA Geospatial Engine...</span>
+      <div className="h-[520px] bg-white dark:bg-[#041247] rounded-xl border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-sm flex flex-col items-center justify-center gap-3">
+        <div className="w-8 h-8 rounded-full border-2 border-[#90e0ef] dark:border-[#023e8a] border-t-[#0077b6] dark:border-t-[#48cae4] animate-spin"></div>
+        <span className="text-xs font-medium text-[#023e8a] dark:text-[#90e0ef] tracking-wide uppercase">Loading SCADA Geospatial Engine...</span>
       </div>
     </div>
   );
@@ -57,6 +59,29 @@ export default function App() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(new Date().toLocaleTimeString());
   const [searchFilter, setSearchFilter] = useState('');
+  const [isDark, setIsDark] = useState(() => {
+    try {
+      return localStorage.getItem('bengalgrid_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('bengalgrid_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isDark]);
+
+  const toggleTheme = () => setIsDark(prev => !prev);
 
   // Handle in-app routing via URL path or hash
   useEffect(() => {
@@ -184,7 +209,7 @@ export default function App() {
   ];
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen bg-slate-50 text-slate-900 selection:bg-blue-100 selection:text-blue-800">
+    <div className="flex flex-col lg:flex-row min-h-screen bg-[#effafd] dark:bg-[#020826] text-[#03045e] dark:text-[#caf0f8] selection:bg-[#ade8f4] selection:text-[#03045e] dark:selection:bg-[#0077b6] dark:selection:text-white transition-colors duration-200">
       {/* Sidebar: Digital Twin Controls & Live Environmental Feeds */}
       <Sidebar 
         viewMode={viewMode}
@@ -193,6 +218,8 @@ export default function App() {
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}
         lastUpdated={lastUpdated}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
       />
 
       {/* Main Workspace Dashboard Content */}
@@ -207,8 +234,8 @@ export default function App() {
              ======================================================== */
           <div className="space-y-6">
             {/* Simulation Disclaimer Banner */}
-            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 text-xs leading-relaxed flex items-start gap-2.5 font-medium shadow-sm">
-              <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 dark:border-amber-500/40 text-amber-900 dark:text-amber-200 text-xs leading-relaxed flex items-start gap-2.5 font-medium shadow-sm">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
               <div>
                 <strong className="font-bold">⚠️ SIMULATION FOR DEMONSTRATION PURPOSES:</strong> Not affiliated with, or an official service of, WBSEDCL, CESC, or WBSETCL. All SMS messages, bill credits, and grid telemetry shown are synthetically generated and not real.
               </div>
@@ -218,47 +245,60 @@ export default function App() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="text-[11px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
+                  <span className="text-[11px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-[#caf0f8] dark:bg-[#023e8a]/80 text-[#023e8a] dark:text-[#90e0ef] border border-[#90e0ef] dark:border-[#0096c7]/60 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0077b6] dark:bg-[#48cae4] animate-pulse" />
                     Citizen Transparency Portal
                   </span>
-                  <span className="text-xs text-slate-500 font-medium">
+                  <span className="text-xs text-[#023e8a]/80 dark:text-[#90e0ef] font-medium">
                     West Bengal Smart Grid Digital Twin
                   </span>
                 </div>
-                <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
+                <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#03045e] dark:text-white">
                   Are You at Risk of a Power Cut?
                 </h1>
-                <p className="text-xs md:text-sm text-slate-600 mt-1">
+                <p className="text-xs md:text-sm text-[#023e8a]/85 dark:text-[#ade8f4]/90 mt-1">
                   AI-driven 4-hour thermal stress forecasting for Khardaha, Barrackpore, Salt Lake & Greater Kolkata
                 </p>
               </div>
 
-              {/* Status Pill in Hero */}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 shadow-sm self-start md:self-auto">
-                <span className={`w-2 h-2 rounded-full ${envData.is_live ? 'bg-emerald-500 animate-pulse' : 'bg-blue-500'}`} />
-                <span className="text-xs font-semibold text-slate-700">
-                  {envData.is_live ? `Live Open-Meteo (${envData.latency_ms || 120}ms)` : 'Grid Synced'}
-                </span>
-                <span className="text-[10px] font-mono text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded font-bold border border-emerald-200">
-                  Live Weather API
-                </span>
+              {/* Status Pill & Theme Toggle in Hero */}
+              <div className="flex items-center gap-2 flex-wrap self-start md:self-auto">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60 shadow-sm">
+                  <span className={`w-2 h-2 rounded-full ${envData.is_live ? 'bg-emerald-500 animate-pulse' : 'bg-[#00b4d8]'}`} />
+                  <span className="text-xs font-semibold text-[#03045e] dark:text-[#caf0f8]">
+                    {envData.is_live ? `Live Open-Meteo (${envData.latency_ms || 120}ms)` : 'Grid Synced'}
+                  </span>
+                  <span className="text-[10px] font-mono text-[#023e8a] dark:text-[#90e0ef] bg-[#caf0f8] dark:bg-[#023e8a] px-1.5 py-0.5 rounded font-bold border border-[#90e0ef] dark:border-[#0096c7]/60">
+                    Live Weather API
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60 text-xs font-semibold text-[#03045e] dark:text-[#caf0f8] hover:bg-[#caf0f8]/50 dark:hover:bg-[#023e8a]/80 shadow-sm transition-colors cursor-pointer"
+                  title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                >
+                  {isDark ? <Sun className="w-3.5 h-3.5 text-[#48cae4]" /> : <Moon className="w-3.5 h-3.5 text-[#0077b6]" />}
+                  <span>{isDark ? 'Light' : 'Dark'}</span>
+                </button>
               </div>
             </div>
 
             {/* Pincode Search and Quick Locality Chips Bar */}
-            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="p-4 rounded-xl bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/50 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
               {/* Search Dropdown */}
               <div className="flex-1 max-w-md">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5 flex items-center gap-1.5">
-                  <Search className="w-3.5 h-3.5 text-blue-600" />
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[#023e8a]/80 dark:text-[#90e0ef] block mb-1.5 flex items-center gap-1.5">
+                  <Search className="w-3.5 h-3.5 text-[#0077b6] dark:text-[#48cae4]" />
                   Select or Enter 6-Digit West Bengal Pincode:
                 </label>
                 <div className="relative">
                   <select
                     value={selectedPincode}
                     onChange={(e) => setSelectedPincode(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-300 hover:border-slate-400 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#caf0f8]/30 dark:bg-[#020b33] border border-[#90e0ef] dark:border-[#0077b6]/70 hover:border-[#0096c7] dark:hover:border-[#48cae4] text-xs font-semibold text-[#03045e] dark:text-[#caf0f8] focus:outline-none focus:border-[#0077b6] dark:focus:border-[#48cae4] focus:bg-white dark:focus:bg-[#03045e] transition-colors"
                   >
                     {PINCODE_OPTIONS.map(opt => (
                       <option key={opt.pincode} value={opt.pincode}>
@@ -271,7 +311,7 @@ export default function App() {
 
               {/* Quick Select Locality Chips */}
               <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-[#023e8a]/80 dark:text-[#90e0ef] block mb-1.5">
                   Quick Select Localities:
                 </label>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -281,8 +321,8 @@ export default function App() {
                       onClick={() => setSelectedPincode(loc.pincode)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                         selectedPincode === loc.pincode
-                          ? 'bg-blue-600 text-white shadow-sm'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
+                          ? 'bg-[#0077b6] dark:bg-[#00b4d8] text-white dark:text-[#03045e] shadow-sm'
+                          : 'bg-[#caf0f8]/50 dark:bg-[#023e8a]/50 hover:bg-[#ade8f4] dark:hover:bg-[#0077b6]/60 text-[#03045e] dark:text-[#caf0f8] border border-[#90e0ef] dark:border-[#0077b6]/60'
                       }`}
                     >
                       {loc.label}
@@ -310,10 +350,10 @@ export default function App() {
             {/* Telemetry Metrics Row (4 SCADA Cards) */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#023e8a] dark:text-[#90e0ef]">
                   Feeder SCADA Telemetry (Simulated Demo)
                 </span>
-                <span className="text-[11px] font-mono font-medium text-blue-600">
+                <span className="text-[11px] font-mono font-medium text-[#0077b6] dark:text-[#48cae4]">
                   Simulated Grid Stream (Demo) • Synthesized 24ms
                 </span>
               </div>
@@ -349,7 +389,7 @@ export default function App() {
              SCADA OPERATOR DIGITAL TWIN CONSOLE VIEW
              ======================================================== */
           <Suspense fallback={<OperatorConsoleSkeleton />}>
-            <OperatorConsole envData={envData} />
+            <OperatorConsole envData={envData} isDark={isDark} onToggleTheme={toggleTheme} />
           </Suspense>
         )}
 

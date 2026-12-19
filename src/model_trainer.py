@@ -5,6 +5,7 @@ correlating electrical load telemetry with non-grid atmospheric (heat index) & p
 Provides explainability powered by SHAP.
 """
 
+from datetime import datetime
 import os
 import math
 import pickle
@@ -294,7 +295,7 @@ class ThermalOverloadPredictor:
         humidity = float(env_data.get("relative_humidity_pct", 75.0))
         aqi = int(env_data.get("aqi_us", 185))
         ac_factor = float(env_data.get("ac_load_stress_factor", 1.35))
-        hour = int(datetime.datetime.now().hour) if "datetime" in globals() else 19
+        hour = int(datetime.now().hour)
         voltage_nominal = float(telemetry.get("voltage_kv", 33.0))
         capacity = float(telemetry.get("capacity_mva", 50.0))
         voltage_drop = round((1.0 - (load_pct / 100.0)) * 2.5, 2)

@@ -28,7 +28,7 @@ export default function Substation3DPreview({ node, status }) {
 
     // 1. Scene & Camera
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060b17);
+    scene.background = new THREE.Color(0x03045e);
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
     camera.position.set(9, 7.5, 9);
@@ -46,7 +46,7 @@ export default function Substation3DPreview({ node, status }) {
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+    const dirLight = new THREE.DirectionalLight(0x48cae4, 1.4);
     dirLight.position.set(10, 15, 10);
     scene.add(dirLight);
 
