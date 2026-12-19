@@ -3,7 +3,7 @@
 > *Targeted for Khardaha (700117), Barrackpore, Salt Lake & the Greater Kolkata Metropolitan Area.*
 # ⚡ BengalGrid AI — Smart Grid Digital Twin (West Bengal)
 
-[![Live App (Vercel)](https://bengalgridai.vercel.app/)
+[Live Link for the website]-[(https://bengalgridai.vercel.app/)]
 
 
 [![React 18](https://img.shields.io/badge/Frontend-React_18_%2B_Vite-61dafb?logo=react)](https://reactjs.org/)
