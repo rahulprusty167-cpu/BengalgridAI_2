@@ -6,6 +6,7 @@ import {
   Eye,
   Snowflake
 } from 'lucide-react';
+import InfoPopover from '../InfoPopover';
 
 /**
  * CitizenTransformer3D
@@ -287,30 +288,63 @@ export default function CitizenTransformer3D({
           </div>
         </div>
 
-        {/* View Mode Toggle: Thermal IR vs Physical */}
-        <div className="flex items-center gap-1 bg-[#caf0f8]/50 dark:bg-[#020b33] p-1 rounded-xl border border-[#90e0ef] dark:border-[#0077b6]/60 text-xs font-semibold">
-          <button
-            onClick={() => setScanMode('thermal')}
-            className={`px-3 py-1 rounded-lg flex items-center gap-1.5 transition-all ${
+        {/* View Mode Toggle: Thermal IR vs Physical with Sliding Indicator */}
+        <div className="relative grid grid-cols-2 items-center bg-[#caf0f8]/50 dark:bg-[#020b33] p-1 rounded-xl border border-[#90e0ef] dark:border-[#0077b6]/60 text-xs font-semibold">
+          <div
+            aria-hidden="true"
+            className={`absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/2)] rounded-lg transition-transform duration-300 ease-out pointer-events-none ${
               scanMode === 'thermal'
-                ? 'bg-gradient-to-r from-amber-500 to-rose-600 text-white shadow-sm'
-                : 'text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
+                ? 'bg-gradient-to-r from-amber-500 to-rose-600 shadow-sm'
+                : 'bg-[#03045e] dark:bg-[#0077b6] shadow-sm'
             }`}
+            style={{ transform: `translateX(${scanMode === 'thermal' ? 0 : 100}%)` }}
+          />
+          <InfoPopover
+            title="Thermal IR Scan"
+            description="Applies false-color infrared heat mapping to visualize core winding and top-oil hotspots."
+            activeMeaning={scanMode === 'thermal' ? `Active: Highlighting core oil at ${oilTemp}°C.` : 'Click to inspect live thermal heat dissipation.'}
+            isActive={scanMode === 'thermal'}
+            position="bottom"
+            align="center"
+            wrapperClassName="relative z-10 flex"
           >
-            <Thermometer className="w-3.5 h-3.5" />
-            <span>Thermal IR</span>
-          </button>
-          <button
-            onClick={() => setScanMode('physical')}
-            className={`px-3 py-1 rounded-lg flex items-center gap-1.5 transition-all ${
-              scanMode === 'physical'
-                ? 'bg-[#03045e] dark:bg-[#0077b6] text-white shadow-sm'
-                : 'text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
-            }`}
+            <button
+              type="button"
+              onClick={() => setScanMode('thermal')}
+              aria-pressed={scanMode === 'thermal'}
+              className={`w-full px-3 py-1 rounded-lg flex items-center justify-center gap-1.5 transition-colors border whitespace-nowrap cursor-pointer ${
+                scanMode === 'thermal'
+                  ? 'border-rose-400/50 text-white'
+                  : 'border-transparent text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
+              }`}
+            >
+              <Thermometer className="w-3.5 h-3.5" />
+              <span>Thermal IR</span>
+            </button>
+          </InfoPopover>
+          <InfoPopover
+            title="Physical 3D View"
+            description="Displays natural transformer steel tank, radiator cooling fins, and HV ceramic bushings."
+            activeMeaning={scanMode === 'physical' ? 'Active: Showing physical feeder transformer materials.' : 'Click to view physical transformer hardware.'}
+            isActive={scanMode === 'physical'}
+            position="bottom"
+            align="right"
+            wrapperClassName="relative z-10 flex"
           >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Physical 3D</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setScanMode('physical')}
+              aria-pressed={scanMode === 'physical'}
+              className={`w-full px-3 py-1 rounded-lg flex items-center justify-center gap-1.5 transition-colors border whitespace-nowrap cursor-pointer ${
+                scanMode === 'physical'
+                  ? 'border-[#48cae4]/50 text-white'
+                  : 'border-transparent text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Physical 3D</span>
+            </button>
+          </InfoPopover>
         </div>
       </div>
 

@@ -10,7 +10,8 @@ import {
   TrendingUp,
   Box,
   Sun,
-  Moon
+  Moon,
+  Lock
 } from 'lucide-react';
 import {
   LineChart,
@@ -31,7 +32,13 @@ import TopographicalGridMap from './TopographicalGridMap';
 import Substation3DScene from './3d/Substation3DScene';
 import ErrorBoundary from './ErrorBoundary';
 
-export default function OperatorConsole({ envData, isDark = false, onToggleTheme }) {
+export default function OperatorConsole({
+  envData,
+  isDark = false,
+  onToggleTheme,
+  operatorSession,
+  onLockSession
+}) {
   const [activeTab, setActiveTab] = useState('dr');
   const [selectedSubstationId, setSelectedSubstationId] = useState('WB_SS_01');
   const [statusFilter, setStatusFilter] = useState(['CRITICAL', 'ELEVATED', 'NORMAL']);
@@ -154,18 +161,40 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
           </p>
         </div>
 
-        {onToggleTheme && (
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60 text-xs font-semibold text-[#03045e] dark:text-[#caf0f8] hover:bg-[#caf0f8]/50 dark:hover:bg-[#023e8a]/80 shadow-sm transition-colors self-start md:self-auto cursor-pointer"
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          >
-            {isDark ? <Sun className="w-3.5 h-3.5 text-[#48cae4]" /> : <Moon className="w-3.5 h-3.5 text-[#0077b6]" />}
-            <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 flex-wrap self-start md:self-auto">
+          {operatorSession && (
+            <span className="text-[11px] font-mono px-2.5 py-1.5 rounded-lg bg-[#caf0f8]/60 dark:bg-[#023e8a]/60 text-[#03045e] dark:text-[#caf0f8] border border-[#90e0ef] dark:border-[#0077b6]">
+              {operatorSession.operatorName} ({operatorSession.employeeId})
+            </span>
+          )}
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-pressed={isDark}
+              aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#041247] border text-xs font-semibold text-[#03045e] dark:text-[#caf0f8] hover:bg-[#caf0f8]/50 dark:hover:bg-[#023e8a]/80 shadow-sm transition-colors cursor-pointer ${
+                isDark ? 'border-[#48cae4]/70' : 'border-[#90e0ef]'
+              }`}
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5 text-[#48cae4]" /> : <Moon className="w-3.5 h-3.5 text-[#0077b6]" />}
+              <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+            </button>
+          )}
+
+          {onLockSession && (
+            <button
+              type="button"
+              onClick={onLockSession}
+              aria-label="Lock Operator Console and Sign Out"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 border border-rose-200 dark:border-rose-500/50 text-xs font-semibold text-rose-800 dark:text-rose-200 shadow-sm transition-colors cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Lock / Sign Out</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Top 5 SCADA KPIs */}

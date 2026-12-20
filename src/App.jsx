@@ -3,7 +3,11 @@ import {
   Search,
   AlertTriangle,
   Sun,
-  Moon
+  Moon,
+  PanelLeftOpen,
+  PanelLeftClose,
+  Zap,
+  Lock
 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import StatusBanner from './components/StatusBanner';
@@ -15,6 +19,7 @@ import Footer from './components/Footer';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsAndConditions from './components/TermsAndConditions';
 import ErrorBoundary from './components/ErrorBoundary';
+import OperatorLoginGate from './components/OperatorLoginGate';
 
 // Code-split heavy 3D and Operator views to keep initial Citizen Portal load lightweight
 const CitizenTransformer3D = lazy(() => import('./components/3d/CitizenTransformer3D'));
@@ -46,6 +51,8 @@ import { fetchLiveEnvironmentalData } from './services/liveWeatherService';
 
 export default function App() {
   const [viewMode, setViewMode] = useState('citizen'); // 'citizen' or 'operator'
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [operatorSession, setOperatorSession] = useState(null); // Ephemeral in-memory only; never persisted
   const [route, setRoute] = useState('dashboard'); // 'dashboard' | 'privacy' | 'terms'
   const [selectedPincode, setSelectedPincode] = useState('700117'); // Default Khardaha
   const [envData, setEnvData] = useState(DEFAULT_ENV_DATA);
@@ -82,12 +89,15 @@ export default function App() {
       const hash = window.location.hash;
       if (path === '/privacy' || hash === '#/privacy' || hash === '#privacy') {
         setRoute('privacy');
+        setOperatorSession(null);
       } else if (path === '/terms' || hash === '#/terms' || hash === '#terms') {
         setRoute('terms');
+        setOperatorSession(null);
       } else if (path === '/' || path === '') {
         setRoute('dashboard');
       } else {
         setRoute('notfound');
+        setOperatorSession(null);
       }
     };
 
@@ -101,6 +111,9 @@ export default function App() {
   }, []);
 
   const navigateTo = (target) => {
+    if (target !== 'dashboard') {
+      setOperatorSession(null);
+    }
     setRoute(target);
     if (target === 'dashboard') {
       window.history.pushState({}, '', '/');
@@ -111,6 +124,9 @@ export default function App() {
   };
 
   const handleViewModeChange = (mode) => {
+    if (mode !== 'operator') {
+      setOperatorSession(null);
+    }
     setViewMode(mode);
     setRoute('dashboard');
   };
@@ -203,9 +219,11 @@ export default function App() {
   ];
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen bg-[#effafd] dark:bg-[#020826] text-[#03045e] dark:text-[#caf0f8] selection:bg-[#ade8f4] selection:text-[#03045e] dark:selection:bg-[#0077b6] dark:selection:text-white transition-colors duration-200">
-      {/* Sidebar: Digital Twin Controls & Live Environmental Feeds */}
-      <Sidebar 
+    <div className="min-h-screen bg-[#effafd] dark:bg-[#020826] text-[#03045e] dark:text-[#caf0f8] selection:bg-[#ade8f4] selection:text-[#03045e] dark:selection:bg-[#0077b6] dark:selection:text-white transition-colors duration-200 flex flex-col">
+      {/* Collapsible Slide-Out Control Panel Drawer */}
+      <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
         viewMode={viewMode}
         setViewMode={handleViewModeChange}
         envData={envData}
@@ -214,7 +232,58 @@ export default function App() {
         lastUpdated={lastUpdated}
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        operatorSession={operatorSession}
+        onLockSession={() => setOperatorSession(null)}
       />
+
+      {/* Persistent Top Control Bar with Sidebar Drawer Toggle */}
+      <header className="sticky top-0 z-30 bg-[#effafd]/90 dark:bg-[#020826]/90 backdrop-blur-md border-b border-[#90e0ef]/70 dark:border-[#0077b6]/40">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(prev => !prev)}
+              aria-expanded={isSidebarOpen}
+              aria-controls="bengalgrid-sidebar-drawer"
+              aria-label={isSidebarOpen ? 'Close Control Panel' : 'Open Control Panel'}
+              className={`p-2 rounded-lg border flex items-center gap-2 text-xs font-semibold transition-colors cursor-pointer shadow-sm ${
+                isSidebarOpen
+                  ? 'bg-[#0077b6] text-white border-[#48cae4]'
+                  : 'bg-white dark:bg-[#041247] text-[#03045e] dark:text-[#caf0f8] border-[#90e0ef] dark:border-[#0077b6]/70 hover:bg-[#caf0f8]/50 dark:hover:bg-[#023e8a]'
+              }`}
+            >
+              {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+              <span className="hidden sm:inline">Control Panel</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span className="p-1.5 rounded-lg bg-[#0077b6] text-white shadow-sm">
+                <Zap className="w-3.5 h-3.5 fill-white" />
+              </span>
+              <span className="text-sm font-extrabold tracking-tight text-[#03045e] dark:text-white">
+                BengalGrid <span className="text-[#0077b6] dark:text-[#48cae4]">AI</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-md bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60 text-[#023e8a] dark:text-[#90e0ef]">
+              {viewMode === 'operator' ? 'SCADA Operator View' : 'Citizen Portal'}
+            </span>
+            {viewMode === 'operator' && operatorSession && (
+              <button
+                type="button"
+                onClick={() => setOperatorSession(null)}
+                aria-label="Lock Operator Console and Sign Out"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 border border-rose-200 dark:border-rose-500/40 text-[11px] font-semibold text-rose-800 dark:text-rose-200 cursor-pointer transition-colors"
+              >
+                <Lock className="w-3 h-3" />
+                <span>Lock</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
 
       {/* Main Workspace Dashboard Content */}
       <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full flex flex-col justify-between">
@@ -289,9 +358,11 @@ export default function App() {
                 <button
                   type="button"
                   onClick={toggleTheme}
+                  aria-pressed={isDark}
                   aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#041247] border border-[#90e0ef] dark:border-[#0077b6]/60 text-xs font-semibold text-[#03045e] dark:text-[#caf0f8] hover:bg-[#caf0f8]/50 dark:hover:bg-[#023e8a]/80 shadow-sm transition-colors cursor-pointer"
-                  title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#041247] border text-xs font-semibold text-[#03045e] dark:text-[#caf0f8] hover:bg-[#caf0f8]/50 dark:hover:bg-[#023e8a]/80 shadow-sm transition-colors cursor-pointer ${
+                    isDark ? 'border-[#48cae4]/70' : 'border-[#90e0ef]'
+                  }`}
                 >
                   {isDark ? <Sun className="w-3.5 h-3.5 text-[#48cae4]" /> : <Moon className="w-3.5 h-3.5 text-[#0077b6]" />}
                   <span>{isDark ? 'Light' : 'Dark'}</span>
@@ -403,13 +474,27 @@ export default function App() {
               areaName={activeSubstation.area}
             />
           </div>
+        ) : !operatorSession ? (
+          /* ========================================================
+             EPHEMERAL SCADA OPERATOR LOGIN GATE (IN-MEMORY ONLY)
+             ======================================================== */
+          <OperatorLoginGate
+            onAuthenticate={setOperatorSession}
+            onReturnCitizen={() => handleViewModeChange('citizen')}
+          />
         ) : (
           /* ========================================================
              SCADA OPERATOR DIGITAL TWIN CONSOLE VIEW
              ======================================================== */
-          <ErrorBoundary fallbackTitle="SCADA Operator Console Failed to Load" onReset={() => setViewMode('citizen')}>
+          <ErrorBoundary fallbackTitle="SCADA Operator Console Failed to Load" onReset={() => handleViewModeChange('citizen')}>
             <Suspense fallback={<OperatorConsoleSkeleton />}>
-              <OperatorConsole envData={envData} isDark={isDark} onToggleTheme={toggleTheme} />
+              <OperatorConsole
+                envData={envData}
+                isDark={isDark}
+                onToggleTheme={toggleTheme}
+                operatorSession={operatorSession}
+                onLockSession={() => setOperatorSession(null)}
+              />
             </Suspense>
           </ErrorBoundary>
         )}

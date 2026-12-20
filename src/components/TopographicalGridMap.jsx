@@ -6,6 +6,7 @@ import {
   Zap,
   Box
 } from 'lucide-react';
+import InfoPopover from './InfoPopover';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -254,50 +255,97 @@ function TopographicalGridMap({
 
         {/* Status Filters & Reset Toolbar */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-white dark:bg-[#041247] p-1 rounded-lg border border-[#90e0ef] dark:border-[#0077b6]/60 shadow-sm text-xs">
-            <button
-              onClick={() => setFilterStatus('ALL')}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                filterStatus === 'ALL'
-                  ? 'bg-[#03045e] dark:bg-[#00b4d8] text-white dark:text-[#03045e]'
-                  : 'text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
-              }`}
+          <div className="flex items-center bg-white dark:bg-[#041247] p-1 rounded-lg border border-[#90e0ef] dark:border-[#0077b6]/60 shadow-sm text-xs gap-0.5">
+            <InfoPopover
+              title="All Substations"
+              description="Displays all 50 West Bengal monitored distribution substations on the map."
+              activeMeaning={filterStatus === 'ALL' ? `Active: Showing all ${counts.all} SCADA nodes.` : 'Click to show every substation.'}
+              isActive={filterStatus === 'ALL'}
+              position="bottom"
+              align="left"
             >
-              All ({counts.all})
-            </button>
-            <button
-              onClick={() => setFilterStatus('NORMAL')}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 ${
-                filterStatus === 'NORMAL'
-                  ? 'bg-emerald-800 dark:bg-emerald-600 text-white'
-                  : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
-              }`}
+              <button
+                type="button"
+                onClick={() => setFilterStatus('ALL')}
+                aria-pressed={filterStatus === 'ALL'}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors border cursor-pointer ${
+                  filterStatus === 'ALL'
+                    ? 'bg-[#03045e] dark:bg-[#00b4d8] text-white dark:text-[#03045e] border-[#0077b6] dark:border-[#48cae4]'
+                    : 'border-transparent text-[#023e8a] dark:text-[#90e0ef] hover:text-[#03045e] dark:hover:text-white'
+                }`}
+              >
+                All ({counts.all})
+              </button>
+            </InfoPopover>
+
+            <InfoPopover
+              title="Normal Status Filter"
+              description="Filters map markers to substations with <45% predicted 4-hour thermal outage risk."
+              activeMeaning={filterStatus === 'NORMAL' ? `Active: Displaying ${counts.normal} normal-load substations.` : 'Click to isolate normal substations.'}
+              isActive={filterStatus === 'NORMAL'}
+              position="bottom"
+              align="center"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              Normal ({counts.normal})
-            </button>
-            <button
-              onClick={() => setFilterStatus('ELEVATED')}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 ${
-                filterStatus === 'ELEVATED'
-                  ? 'bg-amber-800 dark:bg-amber-600 text-white'
-                  : 'text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50'
-              }`}
+              <button
+                type="button"
+                onClick={() => setFilterStatus('NORMAL')}
+                aria-pressed={filterStatus === 'NORMAL'}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 border cursor-pointer ${
+                  filterStatus === 'NORMAL'
+                    ? 'bg-emerald-800 dark:bg-emerald-600 text-white border-emerald-400/70'
+                    : 'border-transparent text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Normal ({counts.normal})
+              </button>
+            </InfoPopover>
+
+            <InfoPopover
+              title="Elevated Stress Filter"
+              description="Filters map markers to feeders between 45% and 74% predicted thermal outage risk."
+              activeMeaning={filterStatus === 'ELEVATED' ? `Active: Displaying ${counts.elevated} elevated-stress substations.` : 'Click to isolate elevated-stress nodes.'}
+              isActive={filterStatus === 'ELEVATED'}
+              position="bottom"
+              align="center"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Elevated ({counts.elevated})
-            </button>
-            <button
-              onClick={() => setFilterStatus('CRITICAL')}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 ${
-                filterStatus === 'CRITICAL'
-                  ? 'bg-rose-700 dark:bg-rose-600 text-white'
-                  : 'text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50'
-              }`}
+              <button
+                type="button"
+                onClick={() => setFilterStatus('ELEVATED')}
+                aria-pressed={filterStatus === 'ELEVATED'}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 border cursor-pointer ${
+                  filterStatus === 'ELEVATED'
+                    ? 'bg-amber-800 dark:bg-amber-600 text-white border-amber-400/70'
+                    : 'border-transparent text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                Elevated ({counts.elevated})
+              </button>
+            </InfoPopover>
+
+            <InfoPopover
+              title="Critical Overload Filter"
+              description="Filters map markers to feeders at >=75% risk requiring urgent Demand Response relief."
+              activeMeaning={filterStatus === 'CRITICAL' ? `Active: Displaying ${counts.critical} critical-risk substations.` : 'Click to isolate critical-risk nodes.'}
+              isActive={filterStatus === 'CRITICAL'}
+              position="bottom"
+              align="right"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-              Critical ({counts.critical})
-            </button>
+              <button
+                type="button"
+                onClick={() => setFilterStatus('CRITICAL')}
+                aria-pressed={filterStatus === 'CRITICAL'}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1.5 border cursor-pointer ${
+                  filterStatus === 'CRITICAL'
+                    ? 'bg-rose-700 dark:bg-rose-600 text-white border-rose-400/70'
+                    : 'border-transparent text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                Critical ({counts.critical})
+              </button>
+            </InfoPopover>
           </div>
 
           <button

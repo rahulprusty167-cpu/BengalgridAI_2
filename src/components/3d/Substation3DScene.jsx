@@ -10,6 +10,7 @@ import {
   Flame,
   Info
 } from 'lucide-react';
+import InfoPopover from '../InfoPopover';
 
 /**
  * Substation3DScene
@@ -787,63 +788,122 @@ export default function Substation3DScene({
           </span>
         </div>
 
-        {/* View Mode Switcher: Physical | Thermal IR | EMF */}
-        <div className="flex items-center gap-1 bg-[#03045e]/85 backdrop-blur-md p-1 rounded-xl border border-[#0077b6]/70 shadow-lg pointer-events-auto">
-          <button
-            onClick={() => setViewMode('physical')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              viewMode === 'physical'
-                ? 'bg-[#0077b6] text-white shadow-sm'
-                : 'text-[#90e0ef] hover:text-white'
-            }`}
-            title="Physical Architectural Material View"
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Physical</span>
-          </button>
-
-          <button
-            onClick={() => setViewMode('thermal')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+        {/* View Mode Switcher: Physical | Thermal IR | EMF with Sliding Indicator */}
+        <div className="relative grid grid-cols-3 items-center bg-[#03045e]/85 backdrop-blur-md p-1 rounded-xl border border-[#0077b6]/70 shadow-lg pointer-events-auto">
+          <div
+            aria-hidden="true"
+            className={`absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg transition-transform duration-300 ease-out pointer-events-none ${
               viewMode === 'thermal'
-                ? 'bg-gradient-to-r from-amber-600 to-rose-600 text-white shadow-sm'
-                : 'text-[#90e0ef] hover:text-white'
+                ? 'bg-gradient-to-r from-amber-600 to-rose-600 shadow-sm'
+                : viewMode === 'emf'
+                  ? 'bg-[#00b4d8]/30 border border-[#48cae4]/60 shadow-[0_0_12px_rgba(0,180,216,0.4)]'
+                  : 'bg-[#0077b6] shadow-sm'
             }`}
-            title="Thermal Infrared False-Color Hotspot Heatmap"
-          >
-            <Thermometer className="w-3.5 h-3.5" />
-            <span>Thermal IR</span>
-          </button>
+            style={{
+              transform: `translateX(${
+                viewMode === 'physical' ? 0 : viewMode === 'thermal' ? 100 : 200
+              }%)`,
+            }}
+          />
 
-          <button
-            onClick={() => setViewMode('emf')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              viewMode === 'emf'
-                ? 'bg-[#00b4d8]/30 text-[#caf0f8] border border-[#48cae4]/60 shadow-[0_0_12px_rgba(0,180,216,0.4)]'
-                : 'text-[#90e0ef] hover:text-white'
-            }`}
-            title="Electromagnetic Field & Current Particle Flow"
+          <InfoPopover
+            title="Physical Yard Mode"
+            description="Shows realistic industrial materials for steel tanks, radiator banks, and HV porcelain bushings."
+            activeMeaning={viewMode === 'physical' ? 'Active: Standard architectural view enabled.' : 'Click to inspect physical substation equipment.'}
+            isActive={viewMode === 'physical'}
+            position="bottom"
+            align="center"
+            wrapperClassName="relative z-10 flex"
           >
-            <Zap className="w-3.5 h-3.5" />
-            <span>EMF Flux</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('physical')}
+              aria-pressed={viewMode === 'physical'}
+              className={`w-full px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border whitespace-nowrap cursor-pointer ${
+                viewMode === 'physical'
+                  ? 'border-[#48cae4]/50 text-white'
+                  : 'border-transparent text-[#90e0ef] hover:text-white'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Physical</span>
+            </button>
+          </InfoPopover>
+
+          <InfoPopover
+            title="Thermal IR Scan"
+            description="Maps real-time transformer oil temperature onto core and radiator surfaces as a heat spectrum."
+            activeMeaning={viewMode === 'thermal' ? `Active: Highlighting ${oilTemp}°C thermal hotspot gradient.` : 'Click to reveal thermal stress distribution.'}
+            isActive={viewMode === 'thermal'}
+            position="bottom"
+            align="center"
+            wrapperClassName="relative z-10 flex"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('thermal')}
+              aria-pressed={viewMode === 'thermal'}
+              className={`w-full px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border whitespace-nowrap cursor-pointer ${
+                viewMode === 'thermal'
+                  ? 'border-rose-400/50 text-white'
+                  : 'border-transparent text-[#90e0ef] hover:text-white'
+              }`}
+            >
+              <Thermometer className="w-3.5 h-3.5" />
+              <span>Thermal IR</span>
+            </button>
+          </InfoPopover>
+
+          <InfoPopover
+            title="EMF Flux Mode"
+            description="Visualizes holographic electromagnetic flux rings and current particle flow across HV conductors."
+            activeMeaning={viewMode === 'emf' ? 'Active: Rendering live electromagnetic field flux.' : 'Click to inspect HV electromagnetic flux lines.'}
+            isActive={viewMode === 'emf'}
+            position="bottom"
+            align="right"
+            wrapperClassName="relative z-10 flex"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('emf')}
+              aria-pressed={viewMode === 'emf'}
+              className={`w-full px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border whitespace-nowrap cursor-pointer ${
+                viewMode === 'emf'
+                  ? 'border-[#48cae4]/70 text-[#caf0f8]'
+                  : 'border-transparent text-[#90e0ef] hover:text-white'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>EMF Flux</span>
+            </button>
+          </InfoPopover>
         </div>
       </div>
 
       {/* Camera & Orbit Utility Controls */}
       <div className="absolute top-16 right-3 z-20 flex flex-col gap-1.5 pointer-events-auto">
-        <button
-          onClick={() => setAutoRotate(!autoRotate)}
-          aria-label={autoRotate ? 'Pause 3D Auto-Rotation' : 'Resume 3D Auto-Rotation'}
-          className={`p-2 rounded-xl backdrop-blur-md border text-xs font-medium transition-all ${
-            autoRotate 
-              ? 'bg-[#00b4d8]/25 text-[#90e0ef] border-[#48cae4]/50 shadow-sm' 
-              : 'bg-[#03045e]/85 text-[#90e0ef] border-[#0077b6]/60 hover:text-white'
-          }`}
-          title={autoRotate ? 'Pause 3D Auto-Rotation' : 'Resume 3D Auto-Rotation'}
+        <InfoPopover
+          title="3D Auto-Rotation"
+          description="Continuously orbits the camera around the substation transformer yard."
+          activeMeaning={autoRotate ? 'Active: Camera is orbiting automatically.' : 'Paused: Drag mouse to orbit manually.'}
+          isActive={autoRotate}
+          position="bottom"
+          align="right"
         >
-          <RotateCw className={`w-4 h-4 ${autoRotate ? 'animate-spin' : ''}`} style={{ animationDuration: '6s' }} />
-        </button>
+          <button
+            type="button"
+            onClick={() => setAutoRotate(!autoRotate)}
+            aria-pressed={autoRotate}
+            aria-label={autoRotate ? 'Pause 3D Auto-Rotation' : 'Resume 3D Auto-Rotation'}
+            className={`p-2 rounded-xl backdrop-blur-md border text-xs font-medium transition-all cursor-pointer ${
+              autoRotate 
+                ? 'bg-[#00b4d8]/25 text-[#90e0ef] border-[#48cae4]/50 shadow-sm' 
+                : 'bg-[#03045e]/85 text-[#90e0ef] border-[#0077b6]/60 hover:text-white'
+            }`}
+          >
+            <RotateCw className={`w-4 h-4 ${autoRotate ? 'animate-spin' : ''}`} style={{ animationDuration: '6s' }} />
+          </button>
+        </InfoPopover>
 
         <button
           onClick={handleResetCamera}

@@ -29,6 +29,37 @@ async function mockExternalApis(page) {
   });
 }
 
+async function openSidebarDrawer(page) {
+  const toggleBtn = page.locator('button[aria-label="Open Control Panel"]');
+  if (await toggleBtn.isVisible()) {
+    await toggleBtn.click();
+  }
+  await expect(page.locator('#bengalgrid-sidebar-drawer')).toHaveAttribute('aria-hidden', 'false');
+  await page.waitForTimeout(350);
+}
+
+async function openOperatorAndSignIn(page) {
+  await openSidebarDrawer(page);
+  await page.getByRole('button', { name: /Switch to SCADA Operator Digital Twin view/i }).click();
+  await expect(page.getByRole('heading', { name: /Operator Digital Twin Sign-In/i })).toBeVisible();
+  await expect(page.getByText(/Demo Access — Enter any basic details to continue; no data is saved/i)).toBeVisible();
+
+  await page.locator('#operator-name-input').fill('Anirban Sen');
+  await page.locator('#operator-id-input').fill('WB-SLDC-402');
+  await page.getByRole('button', { name: /Enter SCADA Console/i }).click();
+  await expect(page.getByRole('heading', { name: /West Bengal Smart Grid Digital Twin/i })).toBeVisible();
+
+  // Strictly verify credentials are NOT persisted to localStorage, sessionStorage, or cookies
+  const storageKeys = await page.evaluate(() => ({
+    local: Object.keys(localStorage),
+    session: Object.keys(sessionStorage),
+    cookie: document.cookie,
+  }));
+  expect(storageKeys.local.every((k) => k === 'bengalgrid_theme')).toBe(true);
+  expect(storageKeys.session).toEqual([]);
+  expect(storageKeys.cookie).toBe('');
+}
+
 test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Stress', () => {
   test('renders Citizen Portal cleanly with zero console/page errors and handles pincode switching + DR reset', async ({ page }) => {
     const pageErrors = [];
@@ -135,7 +166,8 @@ test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Str
     await expect(page.getByRole('heading', { name: /Are You at Risk of a Power Cut/i })).toBeVisible();
   });
 
-  test('Operator Console: Leaflet 50 markers, status filters, empty filter state, tile failure, and 3D scan modes', async ({ page }) => {
+  test('Operator Console: ephemeral login gate, collapsible drawer, InfoPopover, Leaflet 50 markers, and 3D scan modes', async ({ page }) => {
+    test.setTimeout(90000);
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -144,8 +176,14 @@ test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Str
     await page.route('https://*.basemaps.cartocdn.com/**', (route) => route.abort());
 
     await page.goto('/');
-    await page.getByRole('button', { name: /Switch to SCADA Operator Digital Twin view/i }).click();
-    await expect(page.getByRole('heading', { name: /West Bengal Smart Grid Digital Twin/i })).toBeVisible();
+
+    // Collapsible drawer opens and closes via Escape key
+    await openSidebarDrawer(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#bengalgrid-sidebar-drawer')).toHaveAttribute('aria-hidden', 'true');
+
+    // Switch to Operator Console -> ephemeral login gate -> verify no storage persistence
+    await openOperatorAndSignIn(page);
 
     // Verify 50 Leaflet markers rendered
     await expect(page.locator('.custom-substation-pin')).toHaveCount(50);
@@ -154,8 +192,14 @@ test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Str
     await page.getByRole('button', { name: /Switch to Dark Mode/i }).first().click();
     await expect(page.locator('html')).toHaveClass(/dark/);
 
-    // Filter to Critical -> if 0 nodes, verify empty-filter indicator is displayed
+    // Filter to Critical + verify InfoPopover opens on hover and dismisses on Esc
     const critBtn = page.getByRole('button', { name: /^Critical \(/i });
+    await critBtn.hover();
+    await expect(page.getByRole('tooltip')).toContainText(/Critical Overload Filter/i);
+    await critBtn.focus();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+
     const critText = await critBtn.innerText();
     await critBtn.click();
     if (critText.includes('(0)')) {
@@ -180,6 +224,10 @@ test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Str
     await page.getByRole('button', { name: /^EMF Flux$/i }).click();
     await page.getByRole('button', { name: /^Physical$/i }).click();
 
+    // Lock / Sign Out immediately returns to the ephemeral login gate
+    await page.getByRole('button', { name: /Lock Operator Console and Sign Out/i }).first().click();
+    await expect(page.getByRole('heading', { name: /Operator Digital Twin Sign-In/i })).toBeVisible();
+
     expect(pageErrors).toEqual([]);
   });
 
@@ -202,7 +250,7 @@ test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Str
     await expect(page.getByRole('heading', { name: /Are You at Risk of a Power Cut/i })).toBeVisible();
     await expect(page.getByText(/3D WebGL Renderer Unavailable/i)).toBeVisible();
 
-    await page.getByRole('button', { name: /Switch to SCADA Operator Digital Twin view/i }).click();
+    await openOperatorAndSignIn(page);
     await page.getByRole('button', { name: /3D Substation Digital Twin/i }).click();
     await expect(page.getByText(/3D WebGL Renderer Unavailable/i)).toBeVisible();
     expect(pageErrors).toEqual([]);
@@ -257,23 +305,33 @@ test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Str
 
     const startHeap = await getHeapMb();
 
+    // Authenticate once in memory before running rapid view/tab/theme switches
+    await openOperatorAndSignIn(page);
+
     const citizenBtn = page.locator('button[aria-label="Switch to Citizen Outage Readiness view"]');
     const operatorBtn = page.locator('button[aria-label="Switch to SCADA Operator Digital Twin view"]');
+
+    // Return to Citizen view cleanly first
+    await openSidebarDrawer(page);
+    await citizenBtn.click();
+    await expect(page.getByRole('heading', { name: /Are You at Risk of a Power Cut/i })).toBeVisible();
 
     // 5 full Citizen <-> Operator mount/unmount cycles (10 view switches) + 105 rapid tab & theme switches = 115 switches
     const telTab = page.locator('button', { hasText: 'Simulated SCADA Telemetry Stream' });
     const posocoTab = page.locator('button', { hasText: 'POSOCO State Load Calibration' });
-    const themeBtn = page.locator('button[aria-label^="Switch to "][aria-label$="Mode"]').first();
+    const themeBtn = page.locator('main button[aria-label^="Switch to "][aria-label$="Mode"]').first();
 
     for (let i = 0; i < 5; i++) {
-      await operatorBtn.click({ force: true });
+      await openSidebarDrawer(page);
+      await operatorBtn.click();
       await expect(telTab).toBeVisible();
       for (let j = 0; j < 7; j++) {
         await telTab.click({ force: true });
         await posocoTab.click({ force: true });
         await themeBtn.click({ force: true });
       }
-      await citizenBtn.click({ force: true });
+      await openSidebarDrawer(page);
+      await citizenBtn.click();
       await expect(page.getByRole('heading', { name: /Are You at Risk of a Power Cut/i })).toBeVisible();
     }
 

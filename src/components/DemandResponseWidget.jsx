@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { IndianRupee, MessageSquare, Send } from 'lucide-react';
+import InfoPopover from './InfoPopover';
 
 export default function DemandResponseWidget({ pincode, areaName }) {
   const [selectedTier, setSelectedTier] = useState('B');
@@ -81,38 +82,51 @@ export default function DemandResponseWidget({ pincode, areaName }) {
 
         {/* Tier selection */}
         <div className="space-y-2 mb-4">
-          {tiers.map((tier) => (
-            <label
-              key={tier.id}
-              className={`block p-3 rounded-lg border transition-colors cursor-pointer ${
-                selectedTier === tier.id 
-                  ? 'border-[#0077b6] dark:border-[#00b4d8] bg-[#caf0f8]/45 dark:bg-[#023e8a]/70 shadow-sm' 
-                  : 'border-[#90e0ef]/70 dark:border-[#0077b6]/40 bg-[#caf0f8]/15 dark:bg-[#020b33]/70 hover:bg-[#caf0f8]/30 dark:hover:bg-[#023e8a]/40'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="drTier"
-                    value={tier.id}
-                    checked={selectedTier === tier.id}
-                    onChange={() => setSelectedTier(tier.id)}
-                    className="text-[#0077b6] dark:text-[#00b4d8] focus:ring-[#00b4d8] h-3.5 w-3.5 border-[#90e0ef] dark:border-[#0077b6]"
-                  />
-                  <span className="text-xs font-bold text-[#03045e] dark:text-white">
-                    {tier.title}
-                  </span>
-                </div>
-                <span className="text-xs font-mono font-bold text-[#0077b6] dark:text-[#48cae4]">
-                  ~{tier.kwSaved} kW
-                </span>
-              </div>
-              <p className="text-[11px] text-[#023e8a]/80 dark:text-[#ade8f4]/85 mt-1 pl-5.5 leading-relaxed">
-                {tier.description}
-              </p>
-            </label>
-          ))}
+          {tiers.map((tier) => {
+            const isSelected = selectedTier === tier.id;
+            return (
+              <InfoPopover
+                key={tier.id}
+                title={`Demand Response Tier ${tier.id}`}
+                description={`Voluntary peak curtailment option saving ~${tier.kwSaved} kW between 18:00–20:00.`}
+                activeMeaning={isSelected ? `Selected: Simulated credit preview ₹${tier.rebate.toFixed(2)}.` : 'Click to choose this relief tier.'}
+                isActive={isSelected}
+                position="top"
+                align="left"
+                wrapperClassName="relative block w-full"
+              >
+                <label
+                  className={`block p-3 rounded-lg border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'border-[#0077b6] dark:border-[#00b4d8] bg-[#caf0f8]/45 dark:bg-[#023e8a]/70 shadow-sm'
+                      : 'border-[#90e0ef]/70 dark:border-[#0077b6]/40 bg-[#caf0f8]/15 dark:bg-[#020b33]/70 hover:bg-[#caf0f8]/30 dark:hover:bg-[#023e8a]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="drTier"
+                        value={tier.id}
+                        checked={isSelected}
+                        onChange={() => setSelectedTier(tier.id)}
+                        className="text-[#0077b6] dark:text-[#00b4d8] focus:ring-[#00b4d8] h-3.5 w-3.5 border-[#90e0ef] dark:border-[#0077b6]"
+                      />
+                      <span className="text-xs font-bold text-[#03045e] dark:text-white">
+                        {tier.title}
+                      </span>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-[#0077b6] dark:text-[#48cae4]">
+                      ~{tier.kwSaved} kW
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#023e8a]/80 dark:text-[#ade8f4]/85 mt-1 pl-5.5 leading-relaxed">
+                    {tier.description}
+                  </p>
+                </label>
+              </InfoPopover>
+            );
+          })}
         </div>
 
         {/* Opt-In Form */}
