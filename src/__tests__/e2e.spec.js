@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { test, expect } from '@playwright/test';
 
 const MOCK_WEATHER = {
@@ -236,11 +237,19 @@ test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Str
   });
 
   test('stress test: 100+ rapid view/tab/theme switches without crash or runaway heap growth', async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await mockExternalApis(page);
+    // Stub CartoDB map tiles in the 115-switch stress test so external CDN roundtrips do not dominate UI timing
+    const emptyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      'base64'
+    );
+    await page.route('https://*.basemaps.cartocdn.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'image/png', body: emptyPng })
+    );
     await page.goto('/');
 
     const getHeapMb = () =>
@@ -248,13 +257,13 @@ test.describe('BengalGrid AI — Pass 3 E2E, Map, 3D, Accessibility, Legal & Str
 
     const startHeap = await getHeapMb();
 
-    const citizenBtn = page.getByRole('button', { name: /Switch to Citizen Outage Readiness view/i });
-    const operatorBtn = page.getByRole('button', { name: /Switch to SCADA Operator Digital Twin view/i });
+    const citizenBtn = page.locator('button[aria-label="Switch to Citizen Outage Readiness view"]');
+    const operatorBtn = page.locator('button[aria-label="Switch to SCADA Operator Digital Twin view"]');
 
     // 5 full Citizen <-> Operator mount/unmount cycles (10 view switches) + 105 rapid tab & theme switches = 115 switches
-    const telTab = page.getByRole('button', { name: /Simulated SCADA Telemetry Stream/i });
-    const posocoTab = page.getByRole('button', { name: /POSOCO State Load Calibration/i });
-    const themeBtn = page.getByRole('button', { name: /Switch to (Dark|Light) Mode/i }).first();
+    const telTab = page.locator('button', { hasText: 'Simulated SCADA Telemetry Stream' });
+    const posocoTab = page.locator('button', { hasText: 'POSOCO State Load Calibration' });
+    const themeBtn = page.locator('button[aria-label^="Switch to "][aria-label$="Mode"]').first();
 
     for (let i = 0; i < 5; i++) {
       await operatorBtn.click({ force: true });

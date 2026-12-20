@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, memo } from 'react';
 import L from 'leaflet';
 import {
   MapPin,
@@ -22,7 +22,7 @@ function escapeHtml(value) {
  * Color-coded status markers with rich hover pop-up tooltips showing key metrics:
  * Name, Area, Pincode, Status, Voltage, Active Load MW, and Load Ratio.
  */
-export default function TopographicalGridMap({
+function TopographicalGridMap({
   gridNodes = [],
   selectedSubstationId,
   onSelectSubstation,
@@ -416,3 +416,6 @@ export default function TopographicalGridMap({
     </div>
   );
 }
+
+export default memo(TopographicalGridMap);
+

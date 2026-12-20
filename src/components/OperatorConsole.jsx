@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import {
   AlertTriangle,
   Sliders,
@@ -116,6 +116,16 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
 
     setLastDispatch(newDispatch);
   };
+
+  const handleStageDR = useCallback((node) => {
+    setDrSubId(node.id);
+    setActiveTab('dr');
+  }, []);
+
+  const handleInspect3D = useCallback((node) => {
+    setSelectedSubstationId(node.id);
+    setActiveTab('3d-twin');
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -238,14 +248,8 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
         selectedSubstationId={selectedSubstationId}
         onSelectSubstation={setSelectedSubstationId}
         isDark={isDark}
-        onStageDR={(node) => {
-          setDrSubId(node.id);
-          setActiveTab('dr');
-        }}
-        onInspect3D={(node) => {
-          setSelectedSubstationId(node.id);
-          setActiveTab('3d-twin');
-        }}
+        onStageDR={handleStageDR}
+        onInspect3D={handleInspect3D}
       />
 
       {/* Operator Console Tabs */}
@@ -599,9 +603,9 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
                     <YAxis stroke={isDark ? '#90e0ef' : '#023e8a'} tick={{ fontSize: 10 }} domain={['dataMin - 500', 'dataMax + 500']} />
                     <Tooltip contentStyle={{ backgroundColor: isDark ? '#03045e' : '#ffffff', borderColor: isDark ? '#0077b6' : '#90e0ef', color: isDark ? '#caf0f8' : '#03045e', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(3,4,94,0.2)' }} />
                     <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px', color: isDark ? '#caf0f8' : '#03045e' }} />
-                    <Line type="monotone" dataKey="wb_total_demand_mw" name="WB State Total (MW)" stroke={isDark ? '#caf0f8' : '#03045e'} strokeWidth={2.2} dot={false} />
-                    <Line type="monotone" dataKey="wbsedcl_demand_mw" name="WBSEDCL Districts (MW)" stroke={isDark ? '#48cae4' : '#0077b6'} strokeWidth={1.75} dot={false} />
-                    <Line type="monotone" dataKey="cesc_demand_mw" name="CESC Kolkata Metro (MW)" stroke="#00b4d8" strokeWidth={1.75} dot={false} />
+                    <Line type="monotone" dataKey="wb_total_demand_mw" name="WB State Total (MW)" stroke={isDark ? '#caf0f8' : '#03045e'} strokeWidth={2.2} dot={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="wbsedcl_demand_mw" name="WBSEDCL Districts (MW)" stroke={isDark ? '#48cae4' : '#0077b6'} strokeWidth={1.75} dot={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey="cesc_demand_mw" name="CESC Kolkata Metro (MW)" stroke="#00b4d8" strokeWidth={1.75} dot={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -620,7 +624,7 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
                       <XAxis dataKey="time" stroke={isDark ? '#90e0ef' : '#023e8a'} tick={{ fontSize: 9 }} />
                       <YAxis stroke={isDark ? '#90e0ef' : '#023e8a'} tick={{ fontSize: 9 }} domain={[49.8, 50.2]} />
                       <Tooltip contentStyle={{ backgroundColor: isDark ? '#03045e' : '#ffffff', borderColor: isDark ? '#0077b6' : '#90e0ef', color: isDark ? '#caf0f8' : '#03045e', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(3,4,94,0.2)' }} />
-                      <Line type="monotone" dataKey="grid_frequency_hz" name="Frequency (Hz)" stroke={isDark ? '#48cae4' : '#0096c7'} strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="grid_frequency_hz" name="Frequency (Hz)" stroke={isDark ? '#48cae4' : '#0096c7'} strokeWidth={2} dot={false} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -638,8 +642,8 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
                       <XAxis dataKey="time" stroke={isDark ? '#90e0ef' : '#023e8a'} tick={{ fontSize: 9 }} />
                       <YAxis stroke={isDark ? '#90e0ef' : '#023e8a'} tick={{ fontSize: 9 }} />
                       <Tooltip contentStyle={{ backgroundColor: isDark ? '#03045e' : '#ffffff', borderColor: isDark ? '#0077b6' : '#90e0ef', color: isDark ? '#caf0f8' : '#03045e', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(3,4,94,0.2)' }} />
-                      <Line type="monotone" dataKey="apparent_temp_c" name="Heat Index (°C)" stroke={isDark ? '#fb7185' : '#dc2626'} strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="ambient_temp_c" name="Ambient Temp (°C)" stroke={isDark ? '#48cae4' : '#0077b6'} strokeWidth={1.5} dot={false} />
+                      <Line type="monotone" dataKey="apparent_temp_c" name="Heat Index (°C)" stroke={isDark ? '#fb7185' : '#dc2626'} strokeWidth={2} dot={false} isAnimationActive={false} />
+                      <Line type="monotone" dataKey="ambient_temp_c" name="Ambient Temp (°C)" stroke={isDark ? '#48cae4' : '#0077b6'} strokeWidth={1.5} dot={false} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -681,7 +685,7 @@ export default function OperatorConsole({ envData, isDark = false, onToggleTheme
                     <XAxis type="number" stroke={isDark ? '#90e0ef' : '#023e8a'} tick={{ fontSize: 10 }} />
                     <YAxis dataKey="feature" type="category" stroke={isDark ? '#caf0f8' : '#03045e'} tick={{ fontSize: 11 }} />
                     <Tooltip contentStyle={{ backgroundColor: isDark ? '#03045e' : '#ffffff', borderColor: isDark ? '#0077b6' : '#90e0ef', color: isDark ? '#caf0f8' : '#03045e', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(3,4,94,0.2)' }} />
-                    <Bar dataKey="impact" radius={[0, 4, 4, 0]}>
+                    <Bar dataKey="impact" radius={[0, 4, 4, 0]} isAnimationActive={false}>
                       {selectedNode.prediction.shap_waterfall.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.impact > 0 ? (isDark ? '#fb7185' : '#dc2626') : (isDark ? '#48cae4' : '#0077b6')} />
                       ))}
