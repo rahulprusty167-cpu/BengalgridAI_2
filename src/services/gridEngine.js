@@ -2,6 +2,7 @@
 // IEEE Std C57.91 Transformer Thermal Loading + Open-Meteo Environmental Correlation
 
 import { DEFAULT_ENV_DATA } from '../data/substationsData';
+import { predictProbability, runModel, FEATURE_NAMES } from './xgbModel';
 
 function finiteOr(value, fallback) {
   if (value === null || value === undefined || value === '' || typeof value === 'boolean') {
@@ -192,52 +193,64 @@ export function generateSubstationTelemetry(substation, envData = DEFAULT_ENV_DA
 }
 
 /**
- * Predict 4-Hour Outage Risk using calibrated thermal/environmental surrogate logic
+ * Predict 4-Hour Outage Risk using the trained XGBoost model in the browser
  */
-export function predictRisk(telemetry, envData = DEFAULT_ENV_DATA) {
+export function predictRisk(telemetry, envData = DEFAULT_ENV_DATA, { computeShap = true } = {}) {
   const tel = telemetry && typeof telemetry === 'object' ? telemetry : {};
   const env = envData && typeof envData === 'object' ? envData : DEFAULT_ENV_DATA;
 
-  const loadPct = clamp(finiteOr(tel.load_percentage, 65), 0, 200);
-  const oilTemp = clamp(finiteOr(tel.transformer_oil_temp_c, 68), -20, 160);
-  const heatIndex = clamp(finiteOr(env.apparent_temperature_c, 36.8), -20, 75);
-  const aqi = clamp(finiteOr(env.aqi_us, 174), 0, 500);
+  const loadPct = clamp(finiteOr(tel.load_percentage, 65.0), 0.0, 200.0);
+  const activeMw = clamp(finiteOr(tel.active_power_mw, 25.0), 0.0, 1000.0);
+  const reactiveMvar = clamp(finiteOr(tel.reactive_power_mvar, 8.0), 0.0, 1000.0);
+  const powerFactor = clamp(finiteOr(tel.power_factor, 0.94), 0.5, 1.0);
+  const oilTemp = clamp(finiteOr(tel.transformer_oil_temp_c, 68.0), -20.0, 160.0);
+  const rawAmb = env.temperature_c !== undefined ? env.temperature_c : tel.ambient_temp_c;
+  const ambTemp = clamp(finiteOr(rawAmb, 34.0), -20.0, 60.0);
+  const tempDelta = Math.round(Math.max(0.0, oilTemp - ambTemp) * 10) / 10;
+  const heatIndex = clamp(finiteOr(env.apparent_temperature_c, 41.0), -20.0, 75.0);
+  const humidity = clamp(finiteOr(env.relative_humidity_pct, 75.0), 0.0, 100.0);
+  const aqi = Math.round(clamp(finiteOr(env.aqi_us, 185), 0, 500));
   const acFactor = clamp(finiteOr(env.ac_load_stress_factor, 1.35), 1.0, 2.5);
-  const activeMw = Math.max(0, finiteOr(tel.active_power_mw, 25));
-  const tempDelta = clamp(finiteOr(tel.temperature_delta_c, Math.max(0, oilTemp - 30)), 0, 120);
+  const capacityMva = clamp(finiteOr(tel.capacity_mva, 50.0), 1.0, 1000.0);
+  const voltageDropPct = Math.round(((loadPct / 100.0 - 0.5) * 5.0) * 100) / 100;
 
-  let riskPct = 15;
-
-  if (loadPct > 85) {
-    riskPct += (loadPct - 85) * 4.0;
-  } else if (loadPct > 70) {
-    riskPct += (loadPct - 70) * 1.5;
+  let tsDate = null;
+  if (tel.timestamp) {
+    const parsed = new Date(tel.timestamp);
+    if (Number.isFinite(parsed.getTime())) {
+      tsDate = parsed;
+    }
   }
+  const hourOfDay = Math.floor(getIstHourFraction(tsDate || new Date()));
 
-  if (oilTemp > 78) {
-    riskPct += (oilTemp - 78) * 3.5;
-  } else if (oilTemp > 65) {
-    riskPct += (oilTemp - 65) * 1.0;
-  }
+  const features = {
+    load_percentage: loadPct,
+    active_power_mw: activeMw,
+    reactive_power_mvar: reactiveMvar,
+    power_factor: powerFactor,
+    transformer_oil_temp_c: oilTemp,
+    ambient_temp_c: ambTemp,
+    temp_delta_c: tempDelta,
+    apparent_temp_c: heatIndex,
+    relative_humidity_pct: humidity,
+    us_aqi: aqi,
+    ac_load_stress_factor: acFactor,
+    hour_of_day: hourOfDay,
+    voltage_drop_pct: voltageDropPct,
+    capacity_mva: capacityMva,
+  };
 
-  if (heatIndex > 38) {
-    riskPct += (heatIndex - 38) * 2.2;
-  }
+  const result = computeShap ? runModel(features) : predictProbability(features);
+  const riskPct = Math.round(clamp(result.probability * 100, 0, 100) * 10) / 10;
 
-  if (aqi > 150) {
-    riskPct += (aqi - 150) * 0.08;
-  }
-
-  riskPct = Math.round(clamp(riskPct, 8, 95));
-
-  // Safe window estimation (hours)
+  // Safe window estimation matching src/model_trainer.py piecewise formula
   let safeWindowHours;
-  if (riskPct < 45) {
-    safeWindowHours = Math.round((5.0 + (100 - riskPct) * 0.04) * 10) / 10;
-  } else if (riskPct < 75) {
-    safeWindowHours = Math.round((2.5 + (75 - riskPct) * 0.05) * 10) / 10;
+  if (riskPct >= 75) {
+    safeWindowHours = Math.round(Math.max(0.75, 4.0 - (riskPct - 75) * 0.1) * 10) / 10;
+  } else if (riskPct >= 45) {
+    safeWindowHours = Math.round(Math.max(1.8, 5.0 - (riskPct - 45) * 0.08) * 10) / 10;
   } else {
-    safeWindowHours = Math.round((0.8 + (100 - riskPct) * 0.03) * 10) / 10;
+    safeWindowHours = Math.round(Math.min(8.0, 5.5 + (45 - riskPct) * 0.05) * 10) / 10;
   }
 
   let status = "NORMAL";
@@ -257,17 +270,15 @@ export function predictRisk(telemetry, envData = DEFAULT_ENV_DATA) {
     `Current feeder loading is at ${loadPct}% of nominal rated capacity (${activeMw} MW).`
   ];
 
-  const shapWaterfall = [
-    { feature: "Heat Index (Apparent Temp)", impact: Math.round((heatIndex - 30) * 1.4 * 10) / 10 },
-    { feature: "Transformer Oil Temp (°C)", impact: Math.round((oilTemp - 55) * 0.85 * 10) / 10 },
-    { feature: "Feeder Load Ratio (%)", impact: Math.round((loadPct - 60) * 0.95 * 10) / 10 },
-    { feature: "Air Quality / Closed Window Spike", impact: Math.round((aqi - 100) * 0.09 * 10) / 10 },
-    { feature: "Power Factor Compensation", impact: -4.2 },
-    { feature: "Sub-Transmission Voltage Stability", impact: -2.8 },
-  ];
-
-  const waterfallSum = shapWaterfall.reduce((sum, item) => sum + item.impact, 0);
-  const shapBaseValue = Math.round((riskPct - waterfallSum) * 10) / 10;
+  const shapWaterfall = computeShap
+    ? result.shap
+        .map((val, idx) => ({
+          feature: FEATURE_NAMES.at(idx),
+          impact: Math.round(val * 10000) / 10000,
+        }))
+        .sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact))
+        .slice(0, 6)
+    : [];
 
   return {
     risk_percentage: riskPct,
@@ -276,7 +287,7 @@ export function predictRisk(telemetry, envData = DEFAULT_ENV_DATA) {
     statusText,
     plain_language_attributions: attributions,
     shap_waterfall: shapWaterfall,
-    shap_base_value: shapBaseValue
+    shap_base_value: result.base
   };
 }
 

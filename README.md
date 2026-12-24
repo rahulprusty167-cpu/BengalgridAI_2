@@ -17,7 +17,7 @@
 
 Traditional grid SCADA systems sound alarms only *after* a transformer overheats. **BengalGrid AI** shifts grid operations from reactive alarms to **pre-emptive prevention**:
 
-1. **4-Hour Early Warning (XGBoost + SHAP)**: Predicts transformer thermal overload up to 4 hours ahead using IEEE Std C57.91 thermal dynamics and translates risks into plain-language citizen explanations.
+1. **4-Hour Early Warning (XGBoost + SHAP)**: Runs the trained XGBoost model (`data_for_model/xgboost_thermal_model.json`, trained on synthetic physics-guided data) directly in the browser via [`src/services/xgbModel.js`](src/services/xgbModel.js) — predicting transformer thermal overload up to 4 hours ahead with exact path-dependent TreeSHAP explanations and no backend server required. All grid telemetry is simulated.
 2. **Weather & Air Quality Coupling**: Pulls live Open-Meteo atmospheric metrics (apparent heat index + PM2.5/AQI) to model non-grid behavioral surges (continuous closed-window AC usage) via a dynamic **AC Load Stress Factor**.
 3. **Interactive 3D Digital Twin (Three.js WebGL)**: Real-time 3D substation yard and transformer with rotating cooling fans, live thermal heatmap inspection, and electromagnetic flux (EMF) particle flows.
 4. **Citizen Outage Transparency**: Pincode-based search (Khardaha `700117`, Rahara `700118`, Barrackpore `700120`, etc.), real-time "Safe Window" countdown, outage readiness checklists, and voluntary Demand Response (DR) micro-discount enrollment with simulated SMS dispatch.
@@ -58,7 +58,7 @@ Open **`http://localhost:8501`**.
 | **Web Frontend** | React 18, Vite 5, Tailwind CSS 3 | [`src/App.jsx`](src/App.jsx), [`src/components/`](src/components/) |
 | **3D Engine** | Three.js (WebGL, OrbitControls) | [`Substation3DScene.jsx`](src/components/3d/Substation3DScene.jsx), [`CitizenTransformer3D.jsx`](src/components/3d/CitizenTransformer3D.jsx) |
 | **Map & Charts** | Leaflet, Recharts | [`TopographicalGridMap.jsx`](src/components/TopographicalGridMap.jsx), [`TelemetryCards.jsx`](src/components/TelemetryCards.jsx) |
-| **Simulation & ML** | XGBoost, SHAP, IEEE C57.91 | [`src/model_trainer.py`](src/model_trainer.py), [`src/services/gridEngine.js`](src/services/gridEngine.js) |
+| **Simulation & ML** | XGBoost (in-browser + Python), SHAP, IEEE C57.91 | [`src/services/xgbModel.js`](src/services/xgbModel.js), [`src/services/gridEngine.js`](src/services/gridEngine.js), [`src/model_trainer.py`](src/model_trainer.py) |
 | **Live Telemetry** | Open-Meteo Weather & AQI APIs | [`src/services/liveWeatherService.js`](src/services/liveWeatherService.js), [`src/weather_aqi.py`](src/weather_aqi.py) |
 
 ---

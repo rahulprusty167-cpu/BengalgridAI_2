@@ -38,7 +38,7 @@ def _safe_float(value, default: float, min_val: float = None, max_val: float = N
 def _safe_int(value, default: int, min_val: int = None, max_val: int = None) -> int:
     return int(round(_safe_float(value, float(default), float(min_val) if min_val is not None else None, float(max_val) if max_val is not None else None)))
 
-MODEL_PATH = "data/xgboost_thermal_model.json"
+MODEL_PATH = "data_for_model/xgboost_thermal_model.json"
 EXPLAINER_PATH = "data/shap_explainer.pkl"
 FEATURE_NAMES = [
     "load_percentage",

@@ -50,11 +50,11 @@ export default function OperatorConsole({
   const [drDuration, setDrDuration] = useState(2);
   const [lastDispatch, setLastDispatch] = useState(null);
 
-  // Compute telemetry and risks across all 50 substations
+  // Compute telemetry and fast XGBoost risk probabilities across all 50 substations (no SHAP loop)
   const gridNodes = useMemo(() => {
     return CURATED_SUBSTATIONS.map(sub => {
       const telemetry = generateSubstationTelemetry(sub, envData);
-      const prediction = predictRisk(telemetry, envData);
+      const prediction = predictRisk(telemetry, envData, { computeShap: false });
       return {
         ...sub,
         telemetry,
@@ -79,6 +79,12 @@ export default function OperatorConsole({
 
   const selectedNode = gridNodes.find(n => n.id === selectedSubstationId) || gridNodes[0];
   const drNode = gridNodes.find(n => n.id === drSubId) || gridNodes[0];
+
+  // Compute exact TreeSHAP waterfall ONLY for the single inspected substation when SHAP tab is active
+  const selectedNodeShap = useMemo(() => {
+    if (activeTab !== 'shap' || !selectedNode) return [];
+    return predictRisk(selectedNode.telemetry, envData, { computeShap: true }).shap_waterfall;
+  }, [activeTab, selectedNode, envData]);
 
   // 72-hour POSOCO Dataset
   const posocoData = useMemo(() => generatePosocoDataset(), []);
@@ -707,7 +713,7 @@ export default function OperatorConsole({
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart 
                     layout="vertical"
-                    data={selectedNode.prediction.shap_waterfall}
+                    data={selectedNodeShap}
                     margin={{ top: 5, right: 30, left: 140, bottom: 5 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#023e8a' : '#ade8f4'} />
@@ -715,7 +721,7 @@ export default function OperatorConsole({
                     <YAxis dataKey="feature" type="category" stroke={isDark ? '#caf0f8' : '#03045e'} tick={{ fontSize: 11 }} />
                     <Tooltip contentStyle={{ backgroundColor: isDark ? '#03045e' : '#ffffff', borderColor: isDark ? '#0077b6' : '#90e0ef', color: isDark ? '#caf0f8' : '#03045e', borderRadius: '8px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgba(3,4,94,0.2)' }} />
                     <Bar dataKey="impact" radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                      {selectedNode.prediction.shap_waterfall.map((entry, index) => (
+                      {selectedNodeShap.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.impact > 0 ? (isDark ? '#fb7185' : '#dc2626') : (isDark ? '#48cae4' : '#0077b6')} />
                       ))}
                     </Bar>

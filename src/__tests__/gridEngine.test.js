@@ -5,6 +5,7 @@ import {
   predictRisk,
   generatePosocoDataset,
 } from '../services/gridEngine';
+import { runModel } from '../services/xgbModel';
 import { getAqiCategory, computeAcStressFactor } from '../services/liveWeatherService';
 import { CURATED_SUBSTATIONS, DEFAULT_ENV_DATA } from '../data/substationsData';
 
@@ -73,12 +74,12 @@ describe('gridEngine - telemetry & math edge cases', () => {
     for (const c of cases) {
       const r = predictRisk({ ...c, active_power_mw: 10, temperature_delta_c: 10 }, DEFAULT_ENV_DATA);
       expect(Number.isFinite(r.risk_percentage)).toBe(true);
-      expect(r.risk_percentage).toBeGreaterThanOrEqual(8);
-      expect(r.risk_percentage).toBeLessThanOrEqual(95);
+      expect(r.risk_percentage).toBeGreaterThanOrEqual(0);
+      expect(r.risk_percentage).toBeLessThanOrEqual(100);
     }
   });
 
-  it('clamps predictRisk between 8 and 95 and keeps status, safe_window_hours, attributions, and SHAP valid', () => {
+  it('keeps predictRisk between 0 and 100 and keeps status, safe_window_hours, attributions, and SHAP valid', () => {
     const extremes = [
       { tel: null, env: null },
       { tel: {}, env: {} },
@@ -98,21 +99,44 @@ describe('gridEngine - telemetry & math edge cases', () => {
 
     for (const { tel, env } of extremes) {
       const res = predictRisk(tel, env);
+      const fastRes = predictRisk(tel, env, { computeShap: false });
       expect(Number.isFinite(res.risk_percentage)).toBe(true);
-      expect(res.risk_percentage).toBeGreaterThanOrEqual(8);
-      expect(res.risk_percentage).toBeLessThanOrEqual(95);
+      expect(res.risk_percentage).toBeGreaterThanOrEqual(0);
+      expect(res.risk_percentage).toBeLessThanOrEqual(100);
+      expect(fastRes.risk_percentage).toBe(res.risk_percentage);
+      expect(fastRes.shap_waterfall).toEqual([]);
       expect(Number.isFinite(res.safe_window_hours)).toBe(true);
       expect(res.safe_window_hours).toBeGreaterThan(0);
       expect(['NORMAL', 'ELEVATED', 'CRITICAL']).toContain(res.status);
       expect(res.plain_language_attributions.length).toBeGreaterThanOrEqual(3);
+      expect(res.shap_waterfall).toHaveLength(6);
       for (const item of res.shap_waterfall) {
         expect(Number.isFinite(item.impact)).toBe(true);
       }
-      // SHAP waterfall contributions + base_value should match risk_percentage
-      const shapSum = res.shap_waterfall.reduce((acc, item) => acc + item.impact, 0);
       expect(typeof res.shap_base_value).toBe('number');
-      expect(Math.abs(res.shap_base_value + shapSum - res.risk_percentage)).toBeLessThanOrEqual(1.0);
+      expect(Number.isFinite(res.shap_base_value)).toBe(true);
     }
+
+    // Verify full TreeSHAP log-odds additivity: base + sum(shap) === margin -> sigmoid(margin) === probability
+    const modelOut = runModel({
+      load_percentage: 89.5,
+      active_power_mw: 44.8,
+      reactive_power_mvar: 16.2,
+      power_factor: 0.92,
+      transformer_oil_temp_c: 83.5,
+      ambient_temp_c: 36.2,
+      temp_delta_c: 47.3,
+      apparent_temp_c: 44.1,
+      relative_humidity_pct: 82.0,
+      us_aqi: 230,
+      ac_load_stress_factor: 1.48,
+      hour_of_day: 19,
+      voltage_drop_pct: 1.98,
+      capacity_mva: 50.0,
+    });
+    const totalLogOdds = modelOut.base + modelOut.shap.reduce((acc, v) => acc + v, 0);
+    expect(Math.abs(totalLogOdds - modelOut.margin)).toBeLessThan(1e-6);
+    expect(Math.abs(1 / (1 + Math.exp(-totalLogOdds)) - modelOut.probability)).toBeLessThan(1e-6);
   });
 
   it('produces deterministic telemetry for fixed inputs without Math.random flakiness', () => {
@@ -166,8 +190,8 @@ describe('gridEngine - telemetry & math edge cases', () => {
       const aqiCat = getAqiCategory(e.aqi_us);
       const ac = computeAcStressFactor(e.apparent_temperature_c, e.aqi_us);
       console.log(`PARITY ${name}: JS risk=${r.risk_percentage}% status=${r.status} safe=${r.safe_window_hours}h aqi=${aqiCat} ac=${ac}`);
-      expect(r.risk_percentage).toBeGreaterThanOrEqual(8);
-      expect(r.risk_percentage).toBeLessThanOrEqual(95);
+      expect(r.risk_percentage).toBeGreaterThanOrEqual(0);
+      expect(r.risk_percentage).toBeLessThanOrEqual(100);
     }
   });
 });
